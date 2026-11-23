@@ -1,12 +1,56 @@
 {% extends "base.html" %}
 
-{% block title %}Audit Logs{% endblock %}
-{% block page_title %}Audit Logs{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>Audit Logs</h2>
-    <p>Review a history of actions performed in the system.</p>
-    <p class="muted">Page content will be added here.</p>
+    <div class="page-header">
+        <div>
+            <h2>Audit Logs</h2>
+            <p class="muted">Record of sign-in activity and changes to inventory records and user accounts.</p>
+        </div>
+    </div>
+
+    {% if logs %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>Date &amp; Time</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td>{{ log.user.username|default:"Unknown" }}</td>
+                            <td>
+                                {% if log.action == 'add' %}
+                                    <span class="badge badge-good">Added</span>
+                                {% elif log.action == 'edit' %}
+                                    <span class="badge badge-near">Edited</span>
+                                {% elif log.action == 'delete' %}
+                                    <span class="badge badge-expired">Deleted</span>
+                                {% elif log.action == 'login' %}
+                                    <span class="badge badge-good">Signed in</span>
+                                {% elif log.action == 'logout' %}
+                                    <span class="badge badge-inactive">Signed out</span>
+                                {% else %}
+                                    <span class="badge badge-expired">Failed sign-in</span>
+                                {% endif %}
+                            </td>
+                            <td class="audit-description">{{ log.description|default:"—" }}</td>
+                            <td>{{ log.timestamp|date:"M d, Y h:i A" }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted">No activity recorded yet.</p>
+    {% endif %}
 </div>
 {% endblock %}

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Category, Medicine, MedicineBarcode, Supplier
+from .models import Category, Medicine, MedicineBarcode, Stock, Supplier
 
 
 class MedicineBarcodeInline(admin.TabularInline):
@@ -27,6 +27,14 @@ class SupplierAdmin(admin.ModelAdmin):
 class MedicineBarcodeAdmin(admin.ModelAdmin):
     list_display = ('barcode', 'medicine', 'created_at')
     search_fields = ('barcode', 'medicine__brand_name')
+
+
+@admin.register(Stock)
+class StockAdmin(admin.ModelAdmin):
+    list_display = ('medicine', 'batch', 'expiry', 'remaining', 'cost')
+    list_filter = ('expiry',)
+    search_fields = ('medicine__brand_name', 'batch')
+    date_hierarchy = 'expiry'
 
 
 @admin.register(Category)

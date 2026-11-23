@@ -18,6 +18,8 @@ urlpatterns = [
     path('suppliers/<int:pk>/edit/', views.supplier_edit, name='supplier-edit'),
     path('suppliers/<int:pk>/delete/', views.supplier_delete, name='supplier-delete'),
     path('stocks/', views.stocks, name='stocks'),
-    path('expiry-dates/', views.expiry_dates, name='expiry-dates'),
+    path('stocks/add/', views.stock_add, name='stock-add'),
+    path('stocks/<int:pk>/edit/', views.stock_edit, name='stock-edit'),
+    path('stocks/<int:pk>/delete/', views.stock_delete, name='stock-delete'),
     path('alerts/', views.alerts, name='alerts'),
 ]

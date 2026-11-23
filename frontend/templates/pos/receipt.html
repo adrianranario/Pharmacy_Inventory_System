@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="receipt-page">
+    <div class="card receipt" id="receipt">
+        <header class="receipt-header">
+            <div class="receipt-logo" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>
+                </svg>
+            </div>
+            <div class="receipt-brand">PHARMACY IMS</div>
+            <div class="receipt-document">Official Receipt</div>
+            <div class="receipt-references">
+                <p class="receipt-or"><strong>OR No.</strong> {{ sale.or_number }}</p>
+                <p><span class="receipt-ref-label">Ref.</span> {{ sale.invoice_number }}</p>
+                <p>{{ sale.sale_date|date:"M d, Y h:i A" }}</p>
+            </div>
+        </header>
+
+        <div class="receipt-divider"></div>
+
+        <table class="receipt-items">
+            <thead>
+                <tr>
+                    <th class="receipt-item-col">ITEM</th>
+                    <th class="receipt-center receipt-qty-col">QTY</th>
+                    <th class="receipt-right receipt-price-col">PRICE</th>
+                    <th class="receipt-right receipt-amount-col">AMOUNT</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in sale.items.all %}
+                    <tr>
+                        <td class="receipt-item-col receipt-item-name">
+                            <strong>{{ item.medicine_name }}</strong>
+                            <small>Batch {{ item.batch }}</small>
+                        </td>
+                        <td class="receipt-center receipt-qty-col">{{ item.quantity }}</td>
+                        <td class="receipt-right receipt-price-col">₱{{ item.unit_price|floatformat:2 }}</td>
+                        <td class="receipt-right receipt-amount-col">₱{{ item.line_total|floatformat:2 }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="receipt-divider"></div>
+
+        <section class="receipt-section receipt-totals">
+            <div class="receipt-row"><span>Subtotal</span><strong>₱{{ sale.subtotal|floatformat:2 }}</strong></div>
+            <div class="receipt-row"><span>Discount</span><strong>₱{{ sale.discount|floatformat:2 }}</strong></div>
+            <div class="receipt-row receipt-total"><span>Total</span><strong>₱{{ sale.total|floatformat:2 }}</strong></div>
+            <div class="receipt-row"><span>Amount paid</span><strong>₱{{ sale.amount_paid|floatformat:2 }}</strong></div>
+            <div class="receipt-row"><span>Change</span><strong>₱{{ sale.change|floatformat:2 }}</strong></div>
+            <div class="receipt-row"><span>Payment method</span><strong>{{ sale.get_payment_method_display }}</strong></div>
+        </section>
+
+        <div class="receipt-divider"></div>
+
+        <section class="receipt-section receipt-vat">
+            <h3>VAT Breakdown</h3>
+            <div class="receipt-row"><span>VATable Sales</span><strong>₱{{ sale.vatable_sales|floatformat:2 }}</strong></div>
+            <div class="receipt-row"><span>VAT (12%) Included</span><strong>₱{{ sale.vat_amount|floatformat:2 }}</strong></div>
+            {% if sale.vat_exempt %}
+                <p class="vat-exempt-note">VAT Exempt Transaction</p>
+            {% endif %}
+        </section>
+
+        <div class="receipt-divider"></div>
+
+        <footer class="receipt-footer">
+            <p>Cashier: <strong>{{ sale.sold_by.username|default:"—" }}</strong></p>
+            <p>Customer: <strong>{{ sale.customer_name|default:"Walk-in" }}</strong></p>
+            <p class="receipt-thanks">Thank you for your purchase. Keep this receipt for returns and warranty.</p>
+        </footer>
+
+        <div class="receipt-actions">
+            <a class="button button-receipt-new" href="{% url 'pos-new-sale' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 5v14M5 12h14"/>
+                </svg>
+                New Sale
+            </a>
+            <button type="button" class="button button-receipt-print" onclick="window.print()">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                    <path d="M6 15h12v6H6z"/>
+                </svg>
+                Print
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

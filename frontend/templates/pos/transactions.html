@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="page-header">
+        <div>
+            <h2>Transactions</h2>
+            <p class="muted">Completed sales and their printable receipts.</p>
+        </div>
+        <a class="button" href="{% url 'pos-home' %}">New Sale</a>
+    </div>
+
+    <form class="filter-bar" method="get">
+        <input type="text" name="q" value="{{ query }}" placeholder="Invoice, OR, customer, or cashier" maxlength="100">
+        <button type="submit">Search</button>
+        <a class="button button-secondary" href="{% url 'pos-transactions' %}">Clear</a>
+    </form>
+
+    {% if sales %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Invoice</th>
+                        <th>OR No.</th>
+                        <th>Date &amp; Time</th>
+                        <th>Cashier</th>
+                        <th>Customer</th>
+                        <th>Items</th>
+                        <th>Total</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for sale in sales %}
+                        <tr>
+                            <td><strong>{{ sale.invoice_number }}</strong></td>
+                            <td>{{ sale.or_number }}</td>
+                            <td>{{ sale.sale_date|date:"M d, Y h:i A" }}</td>
+                            <td>{{ sale.sold_by.username|default:"—" }}</td>
+                            <td>{{ sale.customer_name|default:"Walk-in" }}</td>
+                            <td>{{ sale.items.count }}</td>
+                            <td><strong>₱{{ sale.total|floatformat:2 }}</strong></td>
+                            <td class="actions">
+                                <a href="{% url 'pos-receipt' sale.pk %}">Receipt</a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="muted">Showing the {{ sales|length }} most recent transaction{{ sales|length|pluralize }}.</p>
+    {% else %}
+        <p class="muted">No transactions found.</p>
+    {% endif %}
+</div>
+{% endblock %}

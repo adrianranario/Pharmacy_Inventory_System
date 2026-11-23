@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+    <h2>Delete Stock</h2>
+    <p>Are you sure you want to delete <strong>{{ stock.medicine.brand_name }}</strong> batch <strong>{{ stock.batch }}</strong>?</p>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-actions">
+            <button type="submit" class="danger-button">Delete</button>
+            <a class="button button-secondary" href="{% url 'stocks' %}">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

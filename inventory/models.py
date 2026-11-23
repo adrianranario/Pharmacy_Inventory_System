@@ -1,4 +1,9 @@
+from datetime import date, timedelta
+
+from django.core.validators import MinValueValidator
 from django.db import models
+
+NEAR_EXPIRY_DAYS = 30
 
 
 class Category(models.Model):
@@ -72,3 +77,33 @@ class MedicineBarcode(models.Model):
 
     def __str__(self):
         return self.barcode
+
+
+class Stock(models.Model):
+    medicine = models.ForeignKey(Medicine, on_delete=models.CASCADE, related_name='stocks')
+    batch = models.CharField(max_length=100)
+    expiry = models.DateField()
+    remaining = models.PositiveIntegerField(default=0)
+    cost = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['medicine__brand_name', 'expiry', 'batch']
+
+    def __str__(self):
+        return f'{self.medicine.brand_name} - {self.batch}'
+
+    @property
+    def stock_value(self):
+        return self.remaining * self.cost
+
+    @property
+    def expiry_status(self):
+        if self.expiry < date.today():
+            return 'expired'
+        if self.expiry <= date.today() + timedelta(days=NEAR_EXPIRY_DAYS):
+            return 'near_expiry'
+        return 'good'

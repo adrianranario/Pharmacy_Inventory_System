@@ -64,27 +64,24 @@
                     <span class="nav-text">Stocks</span>
                 </a>
 
-                <a class="nav-item{% if current == 'expiry-dates' %} active{% endif %}" href="{% url 'expiry-dates' %}" title="Expiry Dates">
-                    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M8 3v4M16 3v4M3 10h18"/><path d="m10 16 2 2 3-3"/></svg></span>
-                    <span class="nav-text">Expiry Dates</span>
-                </a>
-
                 <a class="nav-item{% if current == 'alerts' %} active{% endif %}" href="{% url 'alerts' %}" title="Alerts">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg></span>
                     <span class="nav-text">Alerts</span>
                 </a>
 
-                <p class="nav-label">Administration</p>
+                {% if can_administrate %}
+                    <p class="nav-label">Administration</p>
 
-                <a class="nav-item{% if current == 'roles' %} active{% endif %}" href="{% url 'roles' %}" title="Roles">
-                    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
-                    <span class="nav-text">Roles</span>
-                </a>
+                    <a class="nav-item{% if current == 'roles' %} active{% endif %}" href="{% url 'roles' %}" title="Roles">
+                        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>
+                        <span class="nav-text">Roles</span>
+                    </a>
 
-                <a class="nav-item{% if current == 'audit-logs' %} active{% endif %}" href="{% url 'audit-logs' %}" title="Audit Logs">
-                    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></span>
-                    <span class="nav-text">Audit Logs</span>
-                </a>
+                    <a class="nav-item{% if current == 'audit-logs' %} active{% endif %}" href="{% url 'audit-logs' %}" title="Audit Logs">
+                        <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/></svg></span>
+                        <span class="nav-text">Audit Logs</span>
+                    </a>
+                {% endif %}
 
                 <a class="nav-item{% if current == 'settings' %} active{% endif %}" href="{% url 'settings' %}" title="Accounts &amp; Settings">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></span>

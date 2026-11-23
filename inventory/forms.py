@@ -2,7 +2,7 @@ import re
 
 from django import forms
 
-from .models import Category, Medicine, MedicineBarcode, Supplier
+from .models import Category, Medicine, MedicineBarcode, Stock, Supplier
 
 
 class MedicineForm(forms.ModelForm):
@@ -108,5 +108,21 @@ class CategoryForm(forms.ModelForm):
         }
         widgets = {
             'description': forms.Textarea(attrs={'rows': 3}),
+        }
+
+
+class StockForm(forms.ModelForm):
+    class Meta:
+        model = Stock
+        fields = ['medicine', 'batch', 'expiry', 'remaining', 'cost']
+        labels = {
+            'medicine': 'Medicine',
+            'batch': 'Batch',
+            'expiry': 'Expiry',
+            'remaining': 'Remaining',
+            'cost': 'Cost',
+        }
+        widgets = {
+            'expiry': forms.DateInput(attrs={'type': 'date'}),
         }
 

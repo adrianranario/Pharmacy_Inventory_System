@@ -1,12 +1,117 @@
 {% extends "base.html" %}
 
-{% block title %}Roles{% endblock %}
-{% block page_title %}Roles{% endblock %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block page_title %}{{ page_title }}{% endblock %}
 
 {% block content %}
 <div class="card">
-    <h2>Roles</h2>
-    <p>Manage roles and permissions for staff accounts.</p>
-    <p class="muted">Page content will be added here.</p>
+    <div class="page-header">
+        <div>
+            <h2>Users</h2>
+            <p class="muted">Staff accounts and their assigned roles.</p>
+        </div>
+        {% if can_manage %}
+            <a class="button" href="{% url 'user-add' %}">Add User</a>
+        {% endif %}
+    </div>
+
+    <form class="stock-filters" method="get">
+        <div class="filter-field filter-search">
+            <label for="user-search">Search</label>
+            <input type="text" id="user-search" name="search" value="{{ search }}">
+        </div>
+        <div class="filter-field">
+            <label for="user-role">Role</label>
+            <select id="user-role" name="role">
+                <option value="">All roles</option>
+                {% for value, label in role_choices %}
+                    <option value="{{ value }}"{% if selected_role == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit">Search</button>
+            <a class="button button-secondary" href="{% url 'roles' %}">Clear</a>
+        </div>
+    </form>
+
+    {% if users %}
+        <div class="table-wrapper">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        {% if can_manage %}<th>Actions</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for account in users %}
+                        <tr>
+                            <td>{{ account.username }}</td>
+                            <td>{{ account.role_label }}</td>
+                            <td>{{ account.email|default:"—" }}</td>
+                            <td>
+                                {% if account.is_active %}
+                                    <span class="badge badge-good">Active</span>
+                                {% else %}
+                                    <span class="badge badge-inactive">Inactive</span>
+                                {% endif %}
+                            </td>
+                            {% if can_manage %}
+                                <td class="actions">
+                                    <a href="{% url 'user-edit' account.id %}">Edit</a>
+                                </td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <p class="muted">No users found.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <div class="page-header">
+        <div>
+            <h2>Roles</h2>
+            <p class="muted">Access levels available for staff accounts.</p>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Role</th>
+                    <th>Description</th>
+                    <th>Capabilities</th>
+                    <th>Members</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for role in roles %}
+                    <tr>
+                        <td><strong>{{ role.name }}</strong></td>
+                        <td>{{ role.description }}</td>
+                        <td>
+                            <ul class="role-capabilities">
+                                {% for capability in role.capabilities %}
+                                    <li>{{ capability }}</li>
+                                {% endfor %}
+                            </ul>
+                        </td>
+                        <td>{{ role.member_count }}</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <p class="muted role-note">Superuser accounts are managed separately in the Django admin and are not listed here.</p>
 </div>
 {% endblock %}

@@ -1,25 +1,18 @@
+from datetime import date, timedelta
+
+from accounts.audit import describe_form, describe_instance, log_action, snapshot
+from accounts.models import AuditLog
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count
+from django.db.models import Count, F, Q, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import CategoryForm, MedicineForm, SupplierForm
-from .models import Category, Medicine, MedicineBarcode, Supplier
+from .forms import CategoryForm, MedicineForm, StockForm, SupplierForm
+from .models import NEAR_EXPIRY_DAYS, Category, Medicine, MedicineBarcode, Stock, Supplier
 from .permissions import can_manage_inventory
-
-
-PLACEHOLDER_PAGES = {
-    'stocks': ('inventory/stocks.html', 'Stocks', 'Track stock levels and replenishments.'),
-    'expiry_dates': ('inventory/expiry-dates.html', 'Expiry Dates', 'Monitor batch expiry dates and approaching expiries.'),
-    'alerts': ('inventory/alerts.html', 'Alerts', 'Low stock, expired batch, and other system alerts.'),
-}
-
-
-def _placeholder(request, page):
-    template, title, description = PLACEHOLDER_PAGES[page]
-    return render(request, template, {'page_title': title, 'description': description})
 
 
 def _deny_if_not_manager(request, redirect_to='medicines'):
@@ -27,6 +20,34 @@ def _deny_if_not_manager(request, redirect_to='medicines'):
         messages.error(request, 'Only administrators and pharmacists can manage inventory records.')
         return redirect(redirect_to)
     return None
+
+
+MEDICINE_AUDIT_LABELS = {'description': 'Notes'}
+
+
+def _medicine_extras(form, old_barcodes=None):
+    extras = []
+    new_category = (form.cleaned_data.get('new_category') or '').strip()
+    new_supplier = (form.cleaned_data.get('new_supplier') or '').strip()
+    if new_category:
+        extras.append(f'Category: {new_category} (created)')
+    if new_supplier:
+        extras.append(f'Supplier: {new_supplier} (created)')
+
+    barcodes = form.cleaned_data.get('barcodes') or []
+    if old_barcodes is None:
+        if barcodes:
+            extras.append(f'Barcodes: {", ".join(barcodes)}')
+    else:
+        previous = set(old_barcodes)
+        current = set(barcodes)
+        added = sorted(current - previous)
+        removed = sorted(previous - current)
+        if added:
+            extras.append(f'Barcodes added: {", ".join(added)}')
+        if removed:
+            extras.append(f'Barcodes removed: {", ".join(removed)}')
+    return extras
 
 
 def _save_medicine(form):
@@ -91,8 +112,18 @@ def medicine_add(request):
     if request.method == 'POST':
         form = MedicineForm(request.POST)
         if form.is_valid():
+            description = describe_form(
+                form,
+                MedicineForm._meta.fields,
+                labels=MEDICINE_AUDIT_LABELS,
+                extras=_medicine_extras(form),
+            )
             with transaction.atomic():
                 medicine = _save_medicine(form)
+            log_action(
+                request.user, AuditLog.ACTION_ADD, medicine.brand_name,
+                description=description,
+            )
             messages.success(request, f'{medicine.brand_name} was added successfully.')
             return redirect('medicines')
     else:
@@ -113,10 +144,23 @@ def medicine_edit(request, pk):
     medicine = get_object_or_404(Medicine, pk=pk)
 
     if request.method == 'POST':
+        old_values = snapshot(medicine, MedicineForm._meta.fields)
+        old_barcodes = list(medicine.barcodes.values_list('barcode', flat=True))
         form = MedicineForm(request.POST, instance=medicine)
         if form.is_valid():
+            description = describe_form(
+                form,
+                MedicineForm._meta.fields,
+                labels=MEDICINE_AUDIT_LABELS,
+                extras=_medicine_extras(form, old_barcodes),
+                old_values=old_values,
+            )
             with transaction.atomic():
                 medicine = _save_medicine(form)
+            log_action(
+                request.user, AuditLog.ACTION_EDIT, medicine.brand_name,
+                description=description,
+            )
             messages.success(request, f'{medicine.brand_name} was updated successfully.')
             return redirect('medicines')
     else:
@@ -139,7 +183,19 @@ def medicine_delete(request, pk):
 
     if request.method == 'POST':
         name = medicine.brand_name
+        description = describe_instance(
+            medicine,
+            [
+                'generic_name', 'category', 'supplier', 'dosage_form', 'strength',
+                'unit', 'purchase_price', 'selling_price', 'reorder_level',
+            ],
+            labels=MEDICINE_AUDIT_LABELS,
+        )
         medicine.delete()
+        log_action(
+            request.user, AuditLog.ACTION_DELETE, name,
+            description=description,
+        )
         messages.success(request, f'{name} was deleted.')
         return redirect('medicines')
 
@@ -207,7 +263,12 @@ def category_add(request):
     if request.method == 'POST':
         form = CategoryForm(request.POST)
         if form.is_valid():
+            description = describe_form(form, CategoryForm._meta.fields)
             category = form.save()
+            log_action(
+                request.user, AuditLog.ACTION_ADD, category.name,
+                description=description,
+            )
             messages.success(request, f'{category.name} was added successfully.')
             return redirect('categories')
     else:
@@ -228,9 +289,17 @@ def category_edit(request, pk):
     category = get_object_or_404(Category, pk=pk)
 
     if request.method == 'POST':
+        old_values = snapshot(category, CategoryForm._meta.fields)
         form = CategoryForm(request.POST, instance=category)
         if form.is_valid():
+            description = describe_form(
+                form, CategoryForm._meta.fields, old_values=old_values
+            )
             category = form.save()
+            log_action(
+                request.user, AuditLog.ACTION_EDIT, category.name,
+                description=description,
+            )
             messages.success(request, f'{category.name} was updated successfully.')
             return redirect('categories')
     else:
@@ -253,7 +322,12 @@ def category_delete(request, pk):
 
     if request.method == 'POST':
         name = category.name
+        description = describe_instance(category, ['description'])
         category.delete()
+        log_action(
+            request.user, AuditLog.ACTION_DELETE, name,
+            description=description,
+        )
         messages.success(request, f'{name} was deleted.')
         return redirect('categories')
 
@@ -282,7 +356,12 @@ def supplier_add(request):
     if request.method == 'POST':
         form = SupplierForm(request.POST)
         if form.is_valid():
+            description = describe_form(form, SupplierForm._meta.fields)
             supplier = form.save()
+            log_action(
+                request.user, AuditLog.ACTION_ADD, supplier.name,
+                description=description,
+            )
             messages.success(request, f'{supplier.name} was added successfully.')
             return redirect('suppliers')
     else:
@@ -303,9 +382,17 @@ def supplier_edit(request, pk):
     supplier = get_object_or_404(Supplier, pk=pk)
 
     if request.method == 'POST':
+        old_values = snapshot(supplier, SupplierForm._meta.fields)
         form = SupplierForm(request.POST, instance=supplier)
         if form.is_valid():
+            description = describe_form(
+                form, SupplierForm._meta.fields, old_values=old_values
+            )
             supplier = form.save()
+            log_action(
+                request.user, AuditLog.ACTION_EDIT, supplier.name,
+                description=description,
+            )
             messages.success(request, f'{supplier.name} was updated successfully.')
             return redirect('suppliers')
     else:
@@ -328,7 +415,18 @@ def supplier_delete(request, pk):
 
     if request.method == 'POST':
         name = supplier.name
+        description = describe_instance(
+            supplier,
+            [
+                'contact_person', 'contact_number', 'email', 'address',
+                'lead_time_days', 'status',
+            ],
+        )
         supplier.delete()
+        log_action(
+            request.user, AuditLog.ACTION_DELETE, name,
+            description=description,
+        )
         messages.success(request, f'{name} was deleted.')
         return redirect('suppliers')
 
@@ -340,14 +438,209 @@ def supplier_delete(request, pk):
 
 @login_required
 def stocks(request):
-    return _placeholder(request, 'stocks')
+    stocks = Stock.objects.select_related('medicine', 'medicine__category')
+
+    search = request.GET.get('search', '').strip()
+    if search:
+        stocks = stocks.filter(
+            Q(medicine__brand_name__icontains=search)
+            | Q(medicine__generic_name__icontains=search)
+            | Q(batch__icontains=search)
+        )
+
+    category_id = request.GET.get('category', '')
+    if category_id.isdigit():
+        stocks = stocks.filter(medicine__category_id=int(category_id))
+
+    expiry_status = request.GET.get('expiry_status', '')
+    today = date.today()
+    near_limit = today + timedelta(days=NEAR_EXPIRY_DAYS)
+    if expiry_status == 'expired':
+        stocks = stocks.filter(expiry__lt=today)
+    elif expiry_status == 'near_expiry':
+        stocks = stocks.filter(expiry__gte=today, expiry__lte=near_limit)
+    elif expiry_status == 'good':
+        stocks = stocks.filter(expiry__gt=near_limit)
+
+    total_value = stocks.aggregate(total=Sum(F('remaining') * F('cost')))['total'] or 0
+    total_remaining = stocks.aggregate(total=Sum('remaining'))['total'] or 0
+
+    return render(request, 'inventory/stocks.html', {
+        'page_title': 'Stocks',
+        'stocks': stocks,
+        'categories': Category.objects.all(),
+        'search': search,
+        'selected_category': category_id,
+        'expiry_status': expiry_status,
+        'near_expiry_days': NEAR_EXPIRY_DAYS,
+        'total_stock_value': total_value,
+        'total_remaining': total_remaining,
+        'can_manage': can_manage_inventory(request.user),
+    })
 
 
 @login_required
-def expiry_dates(request):
-    return _placeholder(request, 'expiry_dates')
+def stock_add(request):
+    denied = _deny_if_not_manager(request, 'stocks')
+    if denied:
+        return denied
+
+    if request.method == 'POST':
+        form = StockForm(request.POST)
+        if form.is_valid():
+            description = describe_form(form, StockForm._meta.fields)
+            stock = form.save()
+            log_action(
+                request.user,
+                AuditLog.ACTION_ADD,
+                f'{stock.medicine.brand_name} batch {stock.batch}',
+                description=description,
+            )
+            messages.success(
+                request,
+                f'{stock.medicine.brand_name} batch {stock.batch} was added successfully.',
+            )
+            return redirect('stocks')
+    else:
+        form = StockForm()
+
+    return render(request, 'inventory/stock_form.html', {
+        'page_title': 'Add Stock',
+        'form': form,
+    })
+
+
+@login_required
+def stock_edit(request, pk):
+    denied = _deny_if_not_manager(request, 'stocks')
+    if denied:
+        return denied
+
+    stock = get_object_or_404(Stock, pk=pk)
+
+    if request.method == 'POST':
+        old_values = snapshot(stock, StockForm._meta.fields)
+        form = StockForm(request.POST, instance=stock)
+        if form.is_valid():
+            description = describe_form(
+                form, StockForm._meta.fields, old_values=old_values
+            )
+            stock = form.save()
+            log_action(
+                request.user,
+                AuditLog.ACTION_EDIT,
+                f'{stock.medicine.brand_name} batch {stock.batch}',
+                description=description,
+            )
+            messages.success(
+                request,
+                f'{stock.medicine.brand_name} batch {stock.batch} was updated successfully.',
+            )
+            return redirect('stocks')
+    else:
+        form = StockForm(instance=stock)
+
+    return render(request, 'inventory/stock_form.html', {
+        'page_title': 'Edit Stock',
+        'form': form,
+        'stock': stock,
+    })
+
+
+@login_required
+def stock_delete(request, pk):
+    denied = _deny_if_not_manager(request, 'stocks')
+    if denied:
+        return denied
+
+    stock = get_object_or_404(Stock, pk=pk)
+
+    if request.method == 'POST':
+        label = f'{stock.medicine.brand_name} batch {stock.batch}'
+        description = describe_instance(
+            stock, ['expiry', 'remaining', 'cost']
+        )
+        stock.delete()
+        log_action(
+            request.user, AuditLog.ACTION_DELETE, label,
+            description=description,
+        )
+        messages.success(request, f'{label} was deleted.')
+        return redirect('stocks')
+
+    return render(request, 'inventory/stock_confirm_delete.html', {
+        'page_title': 'Delete Stock',
+        'stock': stock,
+    })
 
 
 @login_required
 def alerts(request):
-    return _placeholder(request, 'alerts')
+    today = date.today()
+    near_limit = today + timedelta(days=NEAR_EXPIRY_DAYS)
+
+    low_stock = (
+        Medicine.objects
+        .annotate(total_remaining=Coalesce(Sum('stocks__remaining'), Value(0)))
+        .filter(reorder_level__gt=0, total_remaining__lte=F('reorder_level'))
+        .select_related('category', 'supplier')
+    )
+    expired = Stock.objects.filter(expiry__lt=today).select_related('medicine')
+    near_expiry = Stock.objects.filter(
+        expiry__gte=today, expiry__lte=near_limit
+    ).select_related('medicine')
+
+    items = []
+    for medicine in low_stock:
+        items.append({
+            'kind': 'low_stock',
+            'medicine': medicine.brand_name,
+            'batch': '',
+            'expiry': None,
+            'remaining': medicine.total_remaining,
+            'threshold': medicine.reorder_level,
+            'stock_id': None,
+        })
+    for stock in expired:
+        items.append({
+            'kind': 'expired',
+            'medicine': stock.medicine.brand_name,
+            'batch': stock.batch,
+            'expiry': stock.expiry,
+            'remaining': stock.remaining,
+            'threshold': None,
+            'stock_id': stock.pk,
+        })
+    for stock in near_expiry:
+        items.append({
+            'kind': 'near_expiry',
+            'medicine': stock.medicine.brand_name,
+            'batch': stock.batch,
+            'expiry': stock.expiry,
+            'remaining': stock.remaining,
+            'threshold': None,
+            'stock_id': stock.pk,
+        })
+
+    priority = {'expired': 0, 'near_expiry': 1, 'low_stock': 2}
+    items.sort(key=lambda item: (priority[item['kind']], item['expiry'] or date.max))
+
+    selected_type = request.GET.get('type', '')
+    if selected_type in priority:
+        items = [item for item in items if item['kind'] == selected_type]
+
+    low_stock_count = low_stock.count()
+    expired_count = expired.count()
+    near_expiry_count = near_expiry.count()
+
+    return render(request, 'inventory/alerts.html', {
+        'page_title': 'Alerts',
+        'alerts': items,
+        'selected_type': selected_type,
+        'low_stock_count': low_stock_count,
+        'expired_count': expired_count,
+        'near_expiry_count': near_expiry_count,
+        'total_count': low_stock_count + expired_count + near_expiry_count,
+        'near_expiry_days': NEAR_EXPIRY_DAYS,
+        'can_manage': can_manage_inventory(request.user),
+    })
