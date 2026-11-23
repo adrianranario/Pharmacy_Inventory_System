@@ -1,17 +1,20 @@
 :root {
     --sidebar-width: 264px;
     --sidebar-collapsed-width: 76px;
-    --sidebar-bg: #0f172a;
-    --sidebar-bg-hover: #1e293b;
-    --sidebar-text: #cbd5e1;
-    --sidebar-muted: #64748b;
-    --accent: #14b8a6;
-    --accent-dark: #0d9488;
+    --sidebar-bg: #ffffff;
+    --sidebar-bg-hover: #e8eeee;
+    --sidebar-text: #526d78;
+    --sidebar-icon: #55727d;
+    --sidebar-muted: #82949b;
+    --accent: #078f50;
+    --accent-dark: #078f50;
+    --active-bg: #e8f3ed;
+    --notification: #e92732;
     --text: #1f2937;
     --muted: #6b7280;
     --surface: #ffffff;
     --background: #f1f5f9;
-    --border: #e2e8f0;
+    --border: #e8eeee;
 }
 
 * { box-sizing: border-box; }
@@ -53,7 +56,7 @@ a { color: var(--accent-dark); }
     position: fixed;
     inset: 0;
     z-index: 15;
-    background: rgb(15 23 42 / 0.55);
+    background: rgb(82 109 120 / 0.4);
 }
 
 /* ---------- Sidebar brand ---------- */
@@ -64,7 +67,7 @@ a { color: var(--accent-dark); }
     gap: 0.75rem;
     min-height: 72px;
     padding: 0 1.1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    border-bottom: 1px solid var(--border);
 }
 
 .brand-mark {
@@ -75,7 +78,7 @@ a { color: var(--accent-dark); }
     height: 38px;
     border-radius: 10px;
     background: var(--accent);
-    color: #042f2e;
+    color: #ffffff;
     font-weight: 800;
     font-size: 1rem;
     letter-spacing: -0.03em;
@@ -83,7 +86,7 @@ a { color: var(--accent-dark); }
 
 .brand-name {
     flex: 1;
-    color: #f8fafc;
+    color: var(--sidebar-text);
     font-size: 0.95rem;
     white-space: nowrap;
 }
@@ -115,7 +118,7 @@ a { color: var(--accent-dark); }
     align-items: center;
     gap: 0.75rem;
     padding: 1.1rem;
-    border-bottom: 1px solid rgb(255 255 255 / 0.08);
+    border-bottom: 1px solid var(--border);
 }
 
 .avatar {
@@ -125,13 +128,13 @@ a { color: var(--accent-dark); }
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background: var(--sidebar-bg-hover);
-    color: var(--accent);
+    background: var(--accent);
+    color: #ffffff;
     font-weight: 700;
 }
 
 .user-details { display: flex; flex-direction: column; min-width: 0; }
-.user-details strong { color: #f8fafc; font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-details strong { color: var(--sidebar-text); font-size: 0.875rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .user-details small { color: var(--sidebar-muted); font-size: 0.75rem; }
 
 /* ---------- Sidebar navigation ---------- */
@@ -170,23 +173,23 @@ a { color: var(--accent-dark); }
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease;
 }
-.nav-item:hover { background: var(--sidebar-bg-hover); color: #fff; }
+.nav-item:hover { background: var(--sidebar-bg-hover); color: var(--sidebar-text); }
 .nav-item.active {
     border-left-color: var(--accent);
-    background: rgb(20 184 166 / 0.14);
-    color: #fff;
+    background: var(--active-bg);
+    color: var(--accent);
     font-weight: 600;
 }
 .nav-item.active .nav-icon { color: var(--accent); }
 
-.nav-icon { display: grid; flex: 0 0 20px; place-items: center; }
+.nav-icon { display: grid; flex: 0 0 20px; place-items: center; color: var(--sidebar-icon); }
 .nav-icon svg { width: 20px; height: 20px; }
 
 .nav-form { margin: 0; }
 
 .sidebar-footer {
     padding: 1rem 1.1rem;
-    border-top: 1px solid rgb(255 255 255 / 0.08);
+    border-top: 1px solid var(--border);
     color: var(--sidebar-muted);
     font-size: 0.72rem;
 }
@@ -217,8 +220,8 @@ a { color: var(--accent-dark); }
     border-bottom: 1px solid var(--border);
 }
 
-.menu-button { display: none; color: var(--text); }
-.menu-button:hover { background: var(--background); }
+.menu-button { display: none; color: var(--sidebar-text); }
+.menu-button:hover { background: var(--sidebar-bg-hover); }
 
 .page-title { margin: 0; font-size: 1.15rem; font-weight: 650; }
 .topbar-spacer { flex: 1; }
@@ -249,7 +252,7 @@ input, select, textarea {
     font: inherit;
 }
 input:focus, select:focus, textarea:focus {
-    outline: 2px solid rgb(20 184 166 / 0.4);
+    outline: 2px solid rgb(7 143 80 / 0.25);
     border-color: var(--accent);
 }
 
