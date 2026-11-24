@@ -1,5 +1,7 @@
 {% extends "base.html" %}
+{% load static %}
 
+{% block body_class %} class="receipt-fullscreen"{% endblock %}
 {% block title %}{{ page_title }}{% endblock %}
 {% block page_title %}{{ page_title }}{% endblock %}
 
@@ -7,10 +9,8 @@
 <div class="receipt-page">
     <div class="card receipt" id="receipt">
         <header class="receipt-header">
-            <div class="receipt-logo" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z"/>
-                </svg>
+            <div class="receipt-logo">
+                <img src="{% static 'images/pmslogo.png' %}" alt="PMS logo">
             </div>
             <div class="receipt-brand">PHARMACY IMS</div>
             <div class="receipt-document">Official Receipt</div>
@@ -60,38 +60,30 @@
 
         <div class="receipt-divider"></div>
 
-        <section class="receipt-section receipt-vat">
-            <h3>VAT Breakdown</h3>
-            <div class="receipt-row"><span>VATable Sales</span><strong>₱{{ sale.vatable_sales|floatformat:2 }}</strong></div>
-            <div class="receipt-row"><span>VAT (12%) Included</span><strong>₱{{ sale.vat_amount|floatformat:2 }}</strong></div>
-            {% if sale.vat_exempt %}
-                <p class="vat-exempt-note">VAT Exempt Transaction</p>
-            {% endif %}
-        </section>
-
-        <div class="receipt-divider"></div>
-
         <footer class="receipt-footer">
             <p>Cashier: <strong>{{ sale.sold_by.username|default:"—" }}</strong></p>
-            <p>Customer: <strong>{{ sale.customer_name|default:"Walk-in" }}</strong></p>
             <p class="receipt-thanks">Thank you for your purchase. Keep this receipt for returns and warranty.</p>
         </footer>
 
         <div class="receipt-actions">
-            <a class="button button-receipt-new" href="{% url 'pos-new-sale' %}">
+            <a class="button button-receipt-new" id="receipt-new" href="{% url 'pos-new-sale' %}?fullscreen=1" title="New sale (F9)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M12 5v14M5 12h14"/>
                 </svg>
                 New Sale
             </a>
-            <button type="button" class="button button-receipt-print" onclick="window.print()">
+            <a class="button button-receipt-print" id="receipt-print" href="{% url 'pos-receipt-pdf' sale.pk %}" target="_blank" rel="noopener" title="Print receipt (Ctrl+P)">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
                     <path d="M6 15h12v6H6z"/>
                 </svg>
                 Print
-            </button>
+            </a>
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'js/receipt.js' %}?v=2"></script>
 {% endblock %}

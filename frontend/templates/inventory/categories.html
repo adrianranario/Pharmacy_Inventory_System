@@ -15,6 +15,17 @@
         {% endif %}
     </div>
 
+    <form class="stock-filters" method="get">
+        <div class="filter-field filter-search">
+            <label for="category-search">Search</label>
+            <input type="text" id="category-search" name="search" value="{{ search }}" placeholder="Category name or description">
+        </div>
+        <div class="filter-actions">
+            <button type="submit">Search</button>
+            <a class="button button-secondary" href="{% url 'categories' %}">Clear</a>
+        </div>
+    </form>
+
     {% if categories %}
         <div class="table-wrapper">
             <table class="data-table">
@@ -48,7 +59,7 @@
             </table>
         </div>
     {% else %}
-        <p class="muted">No categories registered yet.</p>
+        <p class="muted">{% if search %}No categories match your search.{% else %}No categories registered yet.{% endif %}</p>
     {% endif %}
 </div>
 {% endblock %}

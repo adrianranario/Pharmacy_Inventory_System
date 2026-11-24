@@ -5,7 +5,7 @@ from accounts.models import AuditLog
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import F, Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -13,6 +13,7 @@ from inventory.models import Medicine, MedicineBarcode, Stock
 
 from .cart import cart_items, cart_payload, clear_cart, get_cart, save_cart
 from .models import PAYMENT_CHOICES, Sale, SaleItem
+from .receipt_pdf import build_receipt_pdf
 
 
 def _integer(value, default=None):
@@ -230,7 +231,6 @@ def checkout(request):
     amount_paid = _decimal(request.POST.get('amount_paid'))
     payment_method = request.POST.get('payment_method')
     valid_methods = dict(PAYMENT_CHOICES)
-    customer_name = (request.POST.get('customer_name') or '').strip()
 
     if discount_percent is None or discount_percent < 0 or discount_percent > 100:
         return JsonResponse({'ok': False, 'error': 'Enter a discount from 0 to 100 percent.'}, status=400)
@@ -239,8 +239,6 @@ def checkout(request):
     )
     if payment_method not in valid_methods:
         return JsonResponse({'ok': False, 'error': 'Choose a payment method.'}, status=400)
-    if len(customer_name) > 150:
-        return JsonResponse({'ok': False, 'error': 'Customer name is too long.'}, status=400)
 
     total = subtotal - discount
     if amount_paid is None or amount_paid < total:
@@ -269,7 +267,6 @@ def checkout(request):
                 invoice_number=invoice,
                 or_number=or_number,
                 sold_by=request.user,
-                customer_name=customer_name,
                 subtotal=subtotal,
                 discount=discount,
                 total=total,
@@ -300,8 +297,6 @@ def checkout(request):
         f'Sale {invoice} ({or_number}) completed; Subtotal: ₱{subtotal}; '
         f'Discount: ₱{discount}; Total: ₱{total}; Payment: {payment_label}'
     )
-    if customer_name:
-        details += f'; Customer: {customer_name}'
 
     log_action(request.user, AuditLog.ACTION_ADD, invoice, details)
     clear_cart(request)
@@ -323,9 +318,23 @@ def receipt(request, pk):
 
 
 @login_required
+def receipt_pdf(request, pk):
+    """Generate an exact 58mm-wide PDF so printing bypasses browser pagination."""
+    sale = get_object_or_404(Sale.objects.prefetch_related('items'), pk=pk)
+    pdf_bytes = build_receipt_pdf(sale)
+    response = HttpResponse(pdf_bytes, content_type='application/pdf')
+    safe_name = ''.join(char if char.isalnum() or char in '-_' else '_'
+                        for char in sale.or_number)
+    response['Content-Disposition'] = f'inline; filename="receipt-{safe_name}.pdf"'
+    return response
+
+
+@login_required
 def new_sale(request):
     """Reset the session cart without touching completed transactions."""
     clear_cart(request)
+    if request.GET.get('fullscreen') == '1':
+        return redirect(f"{reverse('pos-home')}?fullscreen=1")
     return redirect('pos-home')
 
 
@@ -337,7 +346,6 @@ def transactions(request):
         sales = sales.filter(
             Q(invoice_number__icontains=query)
             | Q(or_number__icontains=query)
-            | Q(customer_name__icontains=query)
             | Q(sold_by__username__icontains=query)
         )
     return render(request, 'pos/transactions.html', {

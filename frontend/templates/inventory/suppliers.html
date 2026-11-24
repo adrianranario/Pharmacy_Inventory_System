@@ -15,6 +15,17 @@
         {% endif %}
     </div>
 
+    <form class="stock-filters" method="get">
+        <div class="filter-field filter-search">
+            <label for="supplier-search">Search</label>
+            <input type="text" id="supplier-search" name="search" value="{{ search }}" placeholder="Name, contact, email, or address">
+        </div>
+        <div class="filter-actions">
+            <button type="submit">Search</button>
+            <a class="button button-secondary" href="{% url 'suppliers' %}">Clear</a>
+        </div>
+    </form>
+
     {% if suppliers %}
         <div class="table-wrapper">
             <table class="data-table">
@@ -54,7 +65,7 @@
             </table>
         </div>
     {% else %}
-        <p class="muted">No suppliers registered yet.</p>
+        <p class="muted">{% if search %}No suppliers match your search.{% else %}No suppliers registered yet.{% endif %}</p>
     {% endif %}
 </div>
 {% endblock %}

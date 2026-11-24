@@ -14,7 +14,7 @@
     </div>
 
     <form class="filter-bar" method="get">
-        <input type="text" name="q" value="{{ query }}" placeholder="Invoice, OR, customer, or cashier" maxlength="100">
+        <input type="text" name="q" value="{{ query }}" placeholder="Invoice, OR, or cashier" maxlength="100">
         <button type="submit">Search</button>
         <a class="button button-secondary" href="{% url 'pos-transactions' %}">Clear</a>
     </form>
@@ -28,7 +28,6 @@
                         <th>OR No.</th>
                         <th>Date &amp; Time</th>
                         <th>Cashier</th>
-                        <th>Customer</th>
                         <th>Items</th>
                         <th>Total</th>
                         <th>Actions</th>
@@ -41,7 +40,6 @@
                             <td>{{ sale.or_number }}</td>
                             <td>{{ sale.sale_date|date:"M d, Y h:i A" }}</td>
                             <td>{{ sale.sold_by.username|default:"—" }}</td>
-                            <td>{{ sale.customer_name|default:"Walk-in" }}</td>
                             <td>{{ sale.items.count }}</td>
                             <td><strong>₱{{ sale.total|floatformat:2 }}</strong></td>
                             <td class="actions">

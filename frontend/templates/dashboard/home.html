@@ -4,9 +4,113 @@
 {% block page_title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="card">
-    <h2>Welcome{% if user.is_authenticated %}, {{ user.username }}{% endif %}</h2>
-    <p>Here's an overview of your pharmacy inventory system.</p>
-    <p class="muted">Use the sidebar to navigate to Medicines, Stocks, and Alerts.</p>
+<div class="dashboard-stats">
+    <a class="stat-card" href="{% url 'medicines' %}">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 20.5a5 5 0 0 1-7-7l7-7a5 5 0 0 1 7 7l-7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+        </span>
+        <span class="stat-label">Medicines</span>
+        <strong class="stat-value">{{ medicine_count }}</strong>
+        <span class="stat-meta">Registered products</span>
+    </a>
+
+    <a class="stat-card" href="{% url 'stocks' %}">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.3 9 5.2"/><path d="M21 8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+        </span>
+        <span class="stat-label">Stock batches</span>
+        <strong class="stat-value">{{ stock_count }}</strong>
+        <span class="stat-meta">{{ total_units }} units on hand</span>
+    </a>
+
+    <a class="stat-card" href="{% url 'stocks' %}">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6-4.6-1.9 4.6-1.9L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg>
+        </span>
+        <span class="stat-label">Inventory value</span>
+        <strong class="stat-value">{{ stock_value }}</strong>
+        <span class="stat-meta">At current cost</span>
+    </a>
+
+    <a class="stat-card is-alert" href="{% url 'alerts' %}?type=low_stock">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+        </span>
+        <span class="stat-label">Low stock</span>
+        <strong class="stat-value">{{ low_stock_count }}</strong>
+        <span class="stat-meta">At or below reorder level</span>
+    </a>
+
+    <a class="stat-card is-alert" href="{% url 'alerts' %}?type=expired">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+        </span>
+        <span class="stat-label">Expired</span>
+        <strong class="stat-value">{{ expired_count }}</strong>
+        <span class="stat-meta">Batches past expiry</span>
+    </a>
+
+    <a class="stat-card is-alert" href="{% url 'alerts' %}?type=near_expiry">
+        <span class="stat-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <span class="stat-label">Near expiry</span>
+        <strong class="stat-value">{{ near_expiry_count }}</strong>
+        <span class="stat-meta">Within {{ near_expiry_days }} days</span>
+    </a>
+</div>
+
+<div class="dashboard-panels">
+    <section class="card">
+        <div class="page-header">
+            <div>
+                <h2>Attention needed</h2>
+                <p class="muted">Latest stock and expiry alerts.</p>
+            </div>
+            <a href="{% url 'alerts' %}">View all</a>
+        </div>
+        {% if recent_alerts %}
+            <ul class="alert-list">
+                {% for alert in recent_alerts %}
+                    <li>
+                        <span class="alert-kind"><span class="alert-dot"></span>{{ alert.kind }}</span>
+                        <span class="alert-title">{{ alert.title }}</span>
+                        <span class="alert-detail">{{ alert.detail }}</span>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="muted">No current alerts. Your inventory looks good.</p>
+        {% endif %}
+    </section>
+
+    <section class="card">
+        <div class="page-header">
+            <div>
+                <h2>Quick actions</h2>
+                <p class="muted">Jump back into your daily work.</p>
+            </div>
+        </div>
+        <div class="quick-actions">
+            <a class="quick-action" href="{% url 'pos-home' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2l2.4 12h11.2L20 7H6"/></svg>
+                Open Point of Sale
+            </a>
+            <a class="quick-action" href="{% url 'alerts' %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+                Review Alerts
+            </a>
+            {% if can_manage %}
+                <a class="quick-action" href="{% url 'stock-add' %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+                    Receive Stock
+                </a>
+                <a class="quick-action" href="{% url 'medicine-add' %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                    Add Medicine
+                </a>
+            {% endif %}
+        </div>
+    </section>
 </div>
 {% endblock %}

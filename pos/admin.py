@@ -12,16 +12,16 @@ class SaleItemInline(admin.TabularInline):
 @admin.register(Sale)
 class SaleAdmin(admin.ModelAdmin):
     list_display = (
-        'invoice_number', 'or_number', 'sale_date', 'sold_by', 'customer_name',
-        'total', 'payment_method', 'vat_exempt',
+        'invoice_number', 'or_number', 'sale_date', 'sold_by',
+        'total', 'payment_method',
     )
-    list_filter = ('payment_method', 'vat_exempt')
+    list_filter = ('payment_method',)
     search_fields = (
-        'invoice_number', 'or_number', 'sold_by__username', 'customer_name'
+        'invoice_number', 'or_number', 'sold_by__username'
     )
     date_hierarchy = 'sale_date'
     readonly_fields = (
-        'invoice_number', 'or_number', 'sold_by', 'customer_name', 'vat_exempt',
+        'invoice_number', 'or_number', 'sold_by',
         'sale_date', 'subtotal', 'discount', 'total', 'amount_paid', 'payment_method',
     )
     inlines = [SaleItemInline]

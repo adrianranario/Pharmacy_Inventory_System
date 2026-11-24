@@ -1,5 +1,3 @@
-from decimal import Decimal, ROUND_HALF_UP
-
 from django.conf import settings
 from django.db import models
 
@@ -12,9 +10,6 @@ PAYMENT_CHOICES = [
     (PAYMENT_MOBILE, 'Mobile Payment'),
 ]
 
-VAT_RATE = Decimal('0.12')
-CENT = Decimal('0.01')
-
 
 class Sale(models.Model):
     invoice_number = models.CharField(max_length=40, unique=True)
@@ -26,8 +21,6 @@ class Sale(models.Model):
         blank=True,
         related_name='sales',
     )
-    customer_name = models.CharField(max_length=150, blank=True)
-    vat_exempt = models.BooleanField(default=False)
     sale_date = models.DateTimeField(auto_now_add=True)
     subtotal = models.DecimalField(max_digits=12, decimal_places=2)
     discount = models.DecimalField(max_digits=12, decimal_places=2, default=0)
@@ -40,27 +33,6 @@ class Sale(models.Model):
 
     def __str__(self):
         return self.invoice_number
-
-    @property
-    def vat_exempt_amount(self):
-        return self.subtotal if self.vat_exempt else Decimal('0.00')
-
-    @property
-    def vatable_sales(self):
-        if self.vat_exempt:
-            return Decimal('0.00')
-        net = (self.total / (Decimal('1') + VAT_RATE)).quantize(
-            CENT, rounding=ROUND_HALF_UP
-        )
-        return net
-
-    @property
-    def vat_amount(self):
-        if self.vat_exempt:
-            return Decimal('0.00')
-        return (self.total - self.vatable_sales).quantize(
-            CENT, rounding=ROUND_HALF_UP
-        )
 
     @property
     def change(self):

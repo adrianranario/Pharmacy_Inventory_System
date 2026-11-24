@@ -1,28 +1,97 @@
-document.addEventListener('DOMContentLoaded', function () {
-    const body = document.body;
-    const toggle = document.getElementById('sidebar-toggle');
-    const overlay = document.getElementById('sidebar-overlay');
-    const collapse = document.getElementById('sidebar-collapse');
+(function () {
+    // Turbo Drive handles link navigation; keep Django forms as normal posts so
+    // validation errors and redirects keep their existing behaviour.
+    if (window.Turbo) {
+        Turbo.config.forms.mode = 'off';
+    }
+
+    // turbo.js and this script are re-evaluated with each new body. The shell
+    // listeners only need to exist once because the sidebar is permanent.
+    if (window.__pmsShellReady) return;
+    window.__pmsShellReady = true;
+
+    let nextActiveHref = null;
+    let nextUserInfo = null;
+    let restoreCollapsed = false;
+
+    const navRules = [
+        [/^\/$/, '/'],
+        [/^\/pos\/?$/, '/pos/'],
+        [/^\/pos\/new-sale\/?$/, '/pos/'],
+        [/^\/pos\/transactions\/?$/, '/pos/transactions/'],
+        [/^\/inventory\/?$/, '/inventory/medicines/'],
+        [/^\/inventory\/medicines\/?$/, '/inventory/medicines/'],
+        [/^\/inventory\/categories\/?$/, '/inventory/categories/'],
+        [/^\/inventory\/suppliers\/?$/, '/inventory/suppliers/'],
+        [/^\/inventory\/stocks\/?$/, '/inventory/stocks/'],
+        [/^\/inventory\/alerts\/?$/, '/inventory/alerts/'],
+        [/^\/accounts\/roles\/?$/, '/accounts/roles/'],
+        [/^\/accounts\/audit-logs\/?$/, '/accounts/audit-logs/'],
+        [/^\/accounts\/settings\/?$/, '/accounts/settings/'],
+    ];
+
+    function activeHrefForPath(path) {
+        for (const [pattern, href] of navRules) {
+            if (pattern.test(path)) return href;
+        }
+        return null;
+    }
+
+    function syncActiveNav(fallbackHref) {
+        const sidebar = document.getElementById('sidebar');
+        if (!sidebar) return;
+
+        const href = activeHrefForPath(window.location.pathname) || fallbackHref || null;
+        sidebar.querySelectorAll('.nav-item.active').forEach(function (item) {
+            item.classList.remove('active');
+        });
+        if (href) {
+            sidebar.querySelectorAll('.nav-item').forEach(function (item) {
+                if (item.getAttribute('href') === href) item.classList.add('active');
+            });
+        }
+    }
+
+    const pageCleanups = [];
+
+    // Page scripts use this so their document-level listeners are removed
+    // before Turbo swaps in the next body.
+    window.pmsOnDocument = function (type, handler, options) {
+        document.addEventListener(type, handler, options);
+        pageCleanups.push(function () {
+            document.removeEventListener(type, handler, options);
+        });
+    };
+
+    window.pmsAddCleanup = function (callback) {
+        pageCleanups.push(callback);
+    };
 
     function closeMobileSidebar() {
-        body.classList.remove('sidebar-open');
+        document.body.classList.remove('sidebar-open');
+        const toggle = document.getElementById('sidebar-toggle');
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
-    if (toggle) {
-        toggle.addEventListener('click', function () {
-            const open = body.classList.toggle('sidebar-open');
-            toggle.setAttribute('aria-expanded', String(open));
-        });
-    }
+    document.addEventListener('click', function (event) {
+        const target = event.target instanceof Element ? event.target : null;
+        if (!target) return;
 
-    if (overlay) overlay.addEventListener('click', closeMobileSidebar);
+        if (target.closest('#sidebar-toggle')) {
+            const open = document.body.classList.toggle('sidebar-open');
+            target.closest('#sidebar-toggle').setAttribute('aria-expanded', String(open));
+            return;
+        }
 
-    if (collapse) {
-        collapse.addEventListener('click', function () {
-            body.classList.toggle('sidebar-collapsed');
-        });
-    }
+        if (target.closest('#sidebar-overlay')) {
+            closeMobileSidebar();
+            return;
+        }
+
+        if (target.closest('#sidebar-collapse')) {
+            document.body.classList.toggle('sidebar-collapsed');
+        }
+    });
 
     document.addEventListener('keydown', function (event) {
         if (event.key === 'Escape') closeMobileSidebar();
@@ -31,4 +100,36 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('resize', function () {
         if (window.innerWidth > 900) closeMobileSidebar();
     });
-});
+
+    document.addEventListener('turbo:before-render', function (event) {
+        while (pageCleanups.length) pageCleanups.pop()();
+
+        const newBody = event.detail && event.detail.newBody;
+        restoreCollapsed = document.body.classList.contains('sidebar-collapsed');
+        nextActiveHref = null;
+        nextUserInfo = null;
+        if (!newBody) return;
+
+        const active = newBody.querySelector('#sidebar .nav-item.active');
+        nextActiveHref = active ? active.getAttribute('href') : null;
+
+        const name = newBody.querySelector('#sidebar .sidebar-user strong');
+        const role = newBody.querySelector('#sidebar .sidebar-user small');
+        if (name && role) nextUserInfo = [name.textContent.trim(), role.textContent.trim()];
+    });
+
+    document.addEventListener('turbo:render', function () {
+        syncActiveNav(nextActiveHref);
+
+        const sidebar = document.getElementById('sidebar');
+        if (sidebar && nextUserInfo) {
+            const name = sidebar.querySelector('.sidebar-user strong');
+            const role = sidebar.querySelector('.sidebar-user small');
+            if (name) name.textContent = nextUserInfo[0];
+            if (role) role.textContent = nextUserInfo[1];
+        }
+        if (restoreCollapsed) document.body.classList.add('sidebar-collapsed');
+    });
+
+    syncActiveNav();
+})();

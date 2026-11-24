@@ -12,4 +12,5 @@ urlpatterns = [
     path('clear/', views.clear, name='pos-clear'),
     path('checkout/', views.checkout, name='pos-checkout'),
     path('receipt/<int:pk>/', views.receipt, name='pos-receipt'),
+    path('receipt/<int:pk>/pdf/', views.receipt_pdf, name='pos-receipt-pdf'),
 ]

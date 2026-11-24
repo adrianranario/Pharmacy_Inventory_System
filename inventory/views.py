@@ -25,7 +25,7 @@ def _deny_if_not_manager(request, redirect_to='medicines'):
 MEDICINE_AUDIT_LABELS = {'description': 'Notes'}
 
 
-def _medicine_extras(form, old_barcodes=None):
+def _medicine_extras(form):
     extras = []
     new_category = (form.cleaned_data.get('new_category') or '').strip()
     new_supplier = (form.cleaned_data.get('new_supplier') or '').strip()
@@ -33,20 +33,6 @@ def _medicine_extras(form, old_barcodes=None):
         extras.append(f'Category: {new_category} (created)')
     if new_supplier:
         extras.append(f'Supplier: {new_supplier} (created)')
-
-    barcodes = form.cleaned_data.get('barcodes') or []
-    if old_barcodes is None:
-        if barcodes:
-            extras.append(f'Barcodes: {", ".join(barcodes)}')
-    else:
-        previous = set(old_barcodes)
-        current = set(barcodes)
-        added = sorted(current - previous)
-        removed = sorted(previous - current)
-        if added:
-            extras.append(f'Barcodes added: {", ".join(added)}')
-        if removed:
-            extras.append(f'Barcodes removed: {", ".join(removed)}')
     return extras
 
 
@@ -60,27 +46,33 @@ def _save_medicine(form):
     if new_supplier:
         medicine.supplier, _ = Supplier.objects.get_or_create(name=new_supplier)
     medicine.save()
-
-    barcodes = form.cleaned_data.get('barcodes') or []
-    if not barcodes:
-        return medicine
-
-    existing = set(medicine.barcodes.values_list('barcode', flat=True))
-    medicine.barcodes.filter(barcode__in=existing - set(barcodes)).delete()
-    for barcode in barcodes:
-        if barcode not in existing:
-            MedicineBarcode.objects.create(medicine=medicine, barcode=barcode)
-
     return medicine
+
+
+def _assign_stock_barcodes(stock, codes):
+    """Register barcodes entered when stock is received; return newly added codes."""
+    added = []
+    for barcode in codes:
+        _, created = MedicineBarcode.objects.get_or_create(
+            medicine=stock.medicine, barcode=barcode
+        )
+        if created:
+            added.append(barcode)
+    return added
 
 
 @login_required
 def medicines(request):
-    medicines = (
-        Medicine.objects
-        .select_related('category', 'supplier')
-        .prefetch_related('barcodes')
-    )
+    medicines = Medicine.objects.select_related('category', 'supplier')
+
+    search = request.GET.get('search', '').strip()
+    if search:
+        medicines = medicines.filter(
+            Q(brand_name__icontains=search)
+            | Q(generic_name__icontains=search)
+            | Q(category__name__icontains=search)
+            | Q(supplier__name__icontains=search)
+        )
 
     selected_category = None
     category_id = request.GET.get('category')
@@ -93,6 +85,7 @@ def medicines(request):
         'page_title': 'Medicines',
         'medicines': medicines,
         'categories': Category.objects.all(),
+        'search': search,
         'selected_category': selected_category,
         'can_manage': can_manage_inventory(request.user),
     })
@@ -145,14 +138,13 @@ def medicine_edit(request, pk):
 
     if request.method == 'POST':
         old_values = snapshot(medicine, MedicineForm._meta.fields)
-        old_barcodes = list(medicine.barcodes.values_list('barcode', flat=True))
         form = MedicineForm(request.POST, instance=medicine)
         if form.is_valid():
             description = describe_form(
                 form,
                 MedicineForm._meta.fields,
                 labels=MEDICINE_AUDIT_LABELS,
-                extras=_medicine_extras(form, old_barcodes),
+                extras=_medicine_extras(form),
                 old_values=old_values,
             )
             with transaction.atomic():
@@ -247,9 +239,17 @@ def categories(request):
         .annotate(medicine_count=Count('medicines'))
         .prefetch_related('medicines')
     )
+
+    search = request.GET.get('search', '').strip()
+    if search:
+        categories = categories.filter(
+            Q(name__icontains=search) | Q(description__icontains=search)
+        )
+
     return render(request, 'inventory/categories.html', {
         'page_title': 'Categories',
         'categories': categories,
+        'search': search,
         'can_manage': can_manage_inventory(request.user),
     })
 
@@ -340,9 +340,21 @@ def category_delete(request, pk):
 @login_required
 def suppliers(request):
     suppliers = Supplier.objects.annotate(medicine_count=Count('medicines'))
+
+    search = request.GET.get('search', '').strip()
+    if search:
+        suppliers = suppliers.filter(
+            Q(name__icontains=search)
+            | Q(contact_person__icontains=search)
+            | Q(contact_number__icontains=search)
+            | Q(email__icontains=search)
+            | Q(address__icontains=search)
+        )
+
     return render(request, 'inventory/suppliers.html', {
         'page_title': 'Suppliers',
         'suppliers': suppliers,
+        'search': search,
         'can_manage': can_manage_inventory(request.user),
     })
 
@@ -488,8 +500,11 @@ def stock_add(request):
     if request.method == 'POST':
         form = StockForm(request.POST)
         if form.is_valid():
-            description = describe_form(form, StockForm._meta.fields)
-            stock = form.save()
+            with transaction.atomic():
+                stock = form.save()
+                added = _assign_stock_barcodes(stock, form.cleaned_data.get('barcodes') or [])
+            extras = [f'Barcodes: {", ".join(added)}'] if added else []
+            description = describe_form(form, StockForm._meta.fields, extras=extras)
             log_action(
                 request.user,
                 AuditLog.ACTION_ADD,
@@ -522,10 +537,13 @@ def stock_edit(request, pk):
         old_values = snapshot(stock, StockForm._meta.fields)
         form = StockForm(request.POST, instance=stock)
         if form.is_valid():
+            with transaction.atomic():
+                stock = form.save()
+                added = _assign_stock_barcodes(stock, form.cleaned_data.get('barcodes') or [])
+            extras = [f'Barcodes: {", ".join(added)}'] if added else []
             description = describe_form(
-                form, StockForm._meta.fields, old_values=old_values
+                form, StockForm._meta.fields, extras=extras, old_values=old_values
             )
-            stock = form.save()
             log_action(
                 request.user,
                 AuditLog.ACTION_EDIT,

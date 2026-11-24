@@ -14,11 +14,6 @@ class MedicineForm(forms.ModelForm):
         label='Add New Supplier',
         required=False,
     )
-    barcodes = forms.CharField(
-        label='Register Medicine Barcode',
-        required=False,
-        widget=forms.Textarea(attrs={'rows': 3}),
-    )
 
     class Meta:
         model = Medicine
@@ -57,28 +52,6 @@ class MedicineForm(forms.ModelForm):
         self.fields['category'].required = False
         self.fields['supplier'].required = False
 
-        if self.instance and self.instance.pk:
-            self.fields['barcodes'].initial = '\n'.join(
-                self.instance.barcodes.values_list('barcode', flat=True)
-            )
-
-    def clean_barcodes(self):
-        raw = self.cleaned_data.get('barcodes', '')
-        codes = [code.strip() for code in re.split(r'[\r\n]+', raw) if code.strip()]
-
-        if len(codes) != len(set(codes)):
-            raise forms.ValidationError('Duplicate barcodes are not allowed in one submission.')
-
-        existing = MedicineBarcode.objects.filter(barcode__in=codes)
-        if self.instance and self.instance.pk:
-            existing = existing.exclude(medicine=self.instance)
-
-        duplicates = list(existing.values_list('barcode', flat=True))
-        if duplicates:
-            raise forms.ValidationError('Already registered: ' + ', '.join(duplicates))
-
-        return codes
-
 
 class SupplierForm(forms.ModelForm):
     class Meta:
@@ -112,6 +85,13 @@ class CategoryForm(forms.ModelForm):
 
 
 class StockForm(forms.ModelForm):
+    barcodes = forms.CharField(
+        label='Register Barcode',
+        required=False,
+        widget=forms.Textarea(attrs={'rows': 3}),
+        help_text='Optional. Enter one barcode per line for this medicine.',
+    )
+
     class Meta:
         model = Stock
         fields = ['medicine', 'batch', 'expiry', 'remaining', 'cost']
@@ -125,4 +105,24 @@ class StockForm(forms.ModelForm):
         widgets = {
             'expiry': forms.DateInput(attrs={'type': 'date'}),
         }
+
+    def clean_barcodes(self):
+        raw = self.cleaned_data.get('barcodes', '')
+        codes = [code.strip() for code in re.split(r'[\r\n]+', raw) if code.strip()]
+
+        if len(codes) != len(set(codes)):
+            raise forms.ValidationError('Duplicate barcodes are not allowed in one submission.')
+
+        existing = MedicineBarcode.objects.filter(barcode__in=codes)
+        medicine = self.cleaned_data.get('medicine')
+        if medicine is None and self.instance.pk:
+            medicine = self.instance.medicine
+        if medicine:
+            existing = existing.exclude(medicine=medicine)
+
+        duplicates = list(existing.values_list('barcode', flat=True))
+        if duplicates:
+            raise forms.ValidationError('Already registered: ' + ', '.join(duplicates))
+
+        return codes
 

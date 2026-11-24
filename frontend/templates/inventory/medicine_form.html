@@ -13,7 +13,7 @@
         <div class="form-grid">
             {% for field in form %}
                 {% if field.name != 'new_category' and field.name != 'new_supplier' %}
-                    <div class="form-field{% if field.name == 'barcodes' or field.field.widget.input_type == 'textarea' %} full-width{% endif %}">
+                    <div class="form-field{% if field.field.widget.input_type == 'textarea' %} full-width{% endif %}">
                         {% if field.name == 'category' %}
                             {{ field.label_tag }}
                             <div class="field-with-add">
@@ -36,12 +36,6 @@
                                 {{ form.new_supplier }}
                                 {{ form.new_supplier.errors }}
                             </div>
-                        {% elif field.name == 'barcodes' %}
-                            {{ field.label_tag }}
-                            <div class="barcode-input-row">
-                                {{ field }}
-                                <button type="button" class="button button-secondary" id="scan-barcode-btn">Scan with Camera</button>
-                            </div>
                         {% else %}
                             {{ field.label_tag }}
                             {{ field }}
@@ -58,22 +52,8 @@
         </div>
     </form>
 </div>
-
-<div class="modal" id="scanner-modal" hidden>
-    <div class="modal-backdrop" data-close-scanner></div>
-    <div class="modal-dialog">
-        <div class="modal-header">
-            <h3>Scan Barcode</h3>
-            <button type="button" class="modal-close" data-close-scanner aria-label="Close scanner">&times;</button>
-        </div>
-        <div id="barcode-reader"></div>
-        <p class="muted" id="scanner-status">Point the camera at a 1D or 2D barcode.</p>
-    </div>
-</div>
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="{% static 'js/barcode-scanner.js' %}"></script>
-<script src="{% static 'js/medicine-form.js' %}"></script>
+<script src="{% static 'js/medicine-form.js' %}?v=2"></script>
 {% endblock %}

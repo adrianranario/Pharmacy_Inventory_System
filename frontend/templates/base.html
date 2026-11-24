@@ -5,28 +5,21 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Pharmacy Inventory System &amp; POS{% endblock %}</title>
+    <link rel="icon" href="{% static 'images/pmslogo.png' %}" type="image/png">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
-<body>
+<body{% block body_class %}{% endblock %}>
     <div class="app-shell">
         <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
-        <aside class="sidebar" id="sidebar">
+        <aside class="sidebar" id="sidebar" data-turbo-permanent>
             <div class="sidebar-brand">
-                <a class="brand-mark" href="{% url 'dashboard' %}" title="Dashboard">Rx</a>
+                <a class="brand-mark" href="{% url 'dashboard' %}" title="Dashboard"><img src="{% static 'images/pmslogo.png' %}" alt="PMS logo"></a>
                 <a class="brand-name" href="{% url 'dashboard' %}">Pharmacy <strong>POS</strong></a>
                 <button type="button" class="collapse-button" id="sidebar-collapse" title="Collapse sidebar" aria-label="Collapse sidebar">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
-            </div>
-
-            <div class="sidebar-user">
-                <span class="avatar">{{ user.username|first|upper|default:"?" }}</span>
-                <span class="user-details">
-                    <strong>{{ user.username|default:"Guest" }}</strong>
-                    <small>{% if user.is_authenticated %}{% if user.is_staff %}Administrator{% else %}Staff{% endif %}{% else %}Not signed in{% endif %}</small>
-                </span>
             </div>
 
             <nav class="sidebar-nav" aria-label="Main navigation">
@@ -42,6 +35,11 @@
                 <a class="nav-item{% if current == 'pos-home' %} active{% endif %}" href="{% url 'pos-home' %}" title="Point of Sale">
                     <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2l2.4 12h11.2L20 7H6"/></svg></span>
                     <span class="nav-text">Point of Sale</span>
+                </a>
+
+                <a class="nav-item{% if current == 'pos-transactions' %} active{% endif %}" href="{% url 'pos-transactions' %}" title="Transactions">
+                    <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12a1 1 0 0 1 1 1v17l-3-2-3 2-3-2-3 2V4a1 1 0 0 1 1-1Z"/><path d="M9 8h6M9 12h6"/></svg></span>
+                    <span class="nav-text">Transactions</span>
                 </a>
 
                 <a class="nav-item{% if current == 'medicines' or current == 'inventory-home' %} active{% endif %}" href="{% url 'medicines' %}" title="Medicines">
@@ -88,9 +86,17 @@
                     <span class="nav-text">Accounts &amp; Settings</span>
                 </a>
 
+                <div class="sidebar-user">
+                    <span class="avatar">{{ user.username|first|upper|default:"?" }}</span>
+                    <span class="user-details">
+                        <strong>{{ user.username|default:"Guest" }}</strong>
+                        <small>{% if user.is_authenticated %}{% if user.is_staff %}Administrator{% else %}Staff{% endif %}{% else %}Not signed in{% endif %}</small>
+                    </span>
+                </div>
+
                 {% if user.is_authenticated %}
                 <p class="nav-label">Session</p>
-                <form action="{% url 'logout' %}" method="post" class="nav-form">
+                <form action="{% url 'logout' %}" method="post" class="nav-form" data-turbo="false">
                     {% csrf_token %}
                     <button type="submit" class="nav-item" title="Log out">
                         <span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg></span>
@@ -111,8 +117,6 @@
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
                 </button>
                 <h1 class="page-title">{% block page_title %}Dashboard{% endblock %}</h1>
-                <div class="topbar-spacer"></div>
-                <span class="topbar-user">{% if user.is_authenticated %}{{ user.username }}{% else %}Guest{% endif %}</span>
             </header>
 
             <main class="content">
@@ -128,7 +132,8 @@
         </div>
     </div>
 
-    <script src="{% static 'js/main.js' %}"></script>
+    <script src="{% static 'js/turbo.js' %}?v=2"></script>
+    <script src="{% static 'js/main.js' %}?v=2"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

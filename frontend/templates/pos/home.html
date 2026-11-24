@@ -1,7 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
 
+{% block body_class %}{% if request.GET.fullscreen == '1' %} class="pos-fullscreen"{% endif %}{% endblock %}
 {% block title %}{{ page_title }}{% endblock %}
+{% block extra_head %}<meta name="turbo-cache-control" content="no-cache">{% endblock %}
 {% block page_title %}{{ page_title }}{% endblock %}
 
 {% block content %}
@@ -21,7 +23,7 @@
                     <div class="header-actions">
                         <span class="scanner-status"><span class="status-dot"></span> Barcode ready</span>
                         <button type="button" class="icon-toggle shortcuts-toggle" id="pos-shortcuts-btn" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">?</button>
-                        <button type="button" class="icon-toggle" id="pos-fullscreen-btn" title="Exit full screen (F4)" aria-label="Toggle full screen" aria-pressed="true">
+                        <button type="button" class="icon-toggle" id="pos-fullscreen-btn" title="Full screen (Ctrl+F11)" aria-label="Toggle full screen" aria-pressed="false">
                             <svg class="icon-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M8 3H3v5M16 3h5v5M21 16v5h-5M3 16v5h5"/>
                             </svg>
@@ -40,12 +42,6 @@
                     <form id="pos-search-form" autocomplete="off">
                         <input type="text" id="pos-search" name="q" placeholder="Scan barcode or search medicine..." autocomplete="off" autocapitalize="off" spellcheck="false" autofocus>
                     </form>
-                    <button type="button" class="camera-button" id="scan-barcode-btn" title="Scan with camera" aria-label="Scan with camera">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                            <path d="M3 8.5A2.5 2.5 0 0 1 5.5 6h1.7l1.2-2h6.2l1.2 2h1.7A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/>
-                            <circle cx="12" cy="12.5" r="3.2"/>
-                        </svg>
-                    </button>
                     <div id="pos-results" class="pos-dropdown" hidden></div>
                 </div>
             </section>
@@ -99,8 +95,6 @@
                         <strong id="pos-change">₱0.00</strong>
                     </div>
 
-                    <label for="pos-customer">Customer <span class="muted">(optional)</span></label>
-                    <input type="text" id="pos-customer" maxlength="150" placeholder="Walk-in customer">
                 </div>
 
                 <button type="button" class="button button-primary full-width" id="pos-checkout"{% if not has_items %} disabled{% endif %}>
@@ -124,33 +118,21 @@
         </div>
         <div class="shortcut-list">
             <div class="shortcut-row"><span>Focus barcode scanner</span><span><kbd>F1</kbd></span></div>
-            <div class="shortcut-row"><span>Remove selected cart item</span><span><kbd>Del</kbd></span></div>
-            <div class="shortcut-row"><span>Select cart item (edit Qty)</span><span><kbd>F2</kbd></span></div>
-            <div class="shortcut-row"><span>Highlight search result</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
-            <div class="shortcut-row"><span>Add highlighted result</span><span><kbd>Enter</kbd></span></div>
-            <div class="shortcut-row"><span>Change its quantity</span><span><kbd>+</kbd> <kbd>-</kbd></span></div>
+            <div class="shortcut-row"><span>Select cart item (edit Qty)</span><span><kbd>F3</kbd></span></div>
             <div class="shortcut-row"><span>Focus discount</span><span><kbd>F5</kbd></span></div>
             <div class="shortcut-row"><span>Focus payment method</span><span><kbd>F6</kbd></span></div>
             <div class="shortcut-row"><span>Focus amount paid</span><span><kbd>F7</kbd></span></div>
-            <div class="shortcut-row"><span>Complete transaction</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></div>
-            <div class="shortcut-row"><span>New Sale (after transaction)</span><span><kbd>F8</kbd></span></div>
-            <div class="shortcut-row"><span>View Receipt (after transaction)</span><span><kbd>F9</kbd></span></div>
-            <div class="shortcut-row"><span>Toggle full-screen POS</span><span><kbd>F4</kbd></span></div>
-            <div class="shortcut-row"><span>Show this list</span><span><kbd>?</kbd></span></div>
+            <div class="shortcut-row"><span>View Receipt (after transaction)</span><span><kbd>F8</kbd></span></div>
+            <div class="shortcut-row"><span>New Sale (after transaction)</span><span><kbd>F9</kbd></span></div>
+            <div class="shortcut-row"><span>Toggle full-screen POS</span><span><kbd>Ctrl</kbd> + <kbd>F11</kbd></span></div>
             <div class="shortcut-row"><span>Close dropdown or dialog</span><span><kbd>Esc</kbd></span></div>
+            <div class="shortcut-row"><span>Remove selected cart item</span><span><kbd>Del</kbd></span></div>
+            <div class="shortcut-row"><span>Highlight search result</span><span><kbd>↑</kbd> <kbd>↓</kbd></span></div>
+            <div class="shortcut-row"><span>Add highlighted result</span><span><kbd>Enter</kbd></span></div>
+            <div class="shortcut-row"><span>Complete transaction</span><span><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span></div>
+            <div class="shortcut-row"><span>Change its quantity</span><span><kbd>+</kbd> <kbd>-</kbd></span></div>
+            <div class="shortcut-row"><span>Show this list</span><span><kbd>?</kbd></span></div>
         </div>
-    </div>
-</div>
-
-<div class="modal" id="scanner-modal" hidden>
-    <div class="modal-backdrop" data-close-scanner></div>
-    <div class="modal-dialog">
-        <div class="modal-header">
-            <h3>Scan Barcode</h3>
-            <button type="button" class="modal-close" data-close-scanner aria-label="Close scanner">&times;</button>
-        </div>
-        <div id="barcode-reader"></div>
-        <p class="muted" id="scanner-status">Point the camera at a 1D or 2D barcode.</p>
     </div>
 </div>
 
@@ -168,12 +150,11 @@
             <a class="button" id="success-receipt" href="#">View Receipt</a>
             <a class="button button-secondary" id="success-new" href="{% url 'pos-new-sale' %}">New Sale</a>
         </div>
-        <p class="muted success-hint"><kbd>F8</kbd> New Sale &middot; <kbd>F9</kbd> View Receipt</p>
+        <p class="muted success-hint"><kbd>F8</kbd> View Receipt &middot; <kbd>F9</kbd> New Sale</p>
     </div>
 </div>
 {% endblock %}
 
 {% block extra_scripts %}
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<script src="{% static 'js/pos.js' %}"></script>
+<script src="{% static 'js/pos.js' %}?v=2"></script>
 {% endblock %}

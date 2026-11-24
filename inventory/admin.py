@@ -3,17 +3,11 @@ from django.contrib import admin
 from .models import Category, Medicine, MedicineBarcode, Stock, Supplier
 
 
-class MedicineBarcodeInline(admin.TabularInline):
-    model = MedicineBarcode
-    extra = 1
-
-
 @admin.register(Medicine)
 class MedicineAdmin(admin.ModelAdmin):
     list_display = ('brand_name', 'generic_name', 'category', 'supplier', 'strength', 'selling_price')
     search_fields = ('brand_name', 'generic_name')
     list_filter = ('category', 'supplier')
-    inlines = [MedicineBarcodeInline]
 
 
 @admin.register(Supplier)

@@ -7,7 +7,6 @@
 <div class="card form-card">
     <h2>Delete Medicine</h2>
     <p>Are you sure you want to delete <strong>{{ medicine.brand_name }}</strong>?</p>
-    <p class="muted">Its registered barcodes will also be removed.</p>
 
     <form method="post">
         {% csrf_token %}

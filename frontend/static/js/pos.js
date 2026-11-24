@@ -1,4 +1,8 @@
-document.addEventListener('DOMContentLoaded', function () {
+(function () {
+    function initPos() {
+    const onDocument = window.pmsOnDocument || function (type, handler, options) {
+        document.addEventListener(type, handler, options);
+    };
     const csrf = document.getElementById('pos-csrf').value;
     const messageBox = document.getElementById('pos-message');
     const searchForm = document.getElementById('pos-search-form');
@@ -10,7 +14,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const discountInput = document.getElementById('pos-discount');
     const paymentSelect = document.getElementById('pos-payment');
     const paidInput = document.getElementById('pos-paid');
-    const customerInput = document.getElementById('pos-customer');
     const checkoutButton = document.getElementById('pos-checkout');
     const subtotalDisplay = document.getElementById('summary-subtotal');
     const discountAmountDisplay = document.getElementById('summary-discount');
@@ -65,7 +68,7 @@ document.addEventListener('DOMContentLoaded', function () {
     }
 
     function focusCheckoutField(field) {
-        if (!shortcutsModal.hidden || !successModal.hidden || !scannerModal.hidden) return;
+        if (!shortcutsModal.hidden || !successModal.hidden) return;
         field.focus();
         if (typeof field.select === 'function') field.select();
         field.scrollIntoView({block: 'nearest'});
@@ -74,7 +77,7 @@ document.addEventListener('DOMContentLoaded', function () {
     function setFullscreen(enabled) {
         document.body.classList.toggle('pos-fullscreen', enabled);
         fullscreenButton.setAttribute('aria-pressed', String(enabled));
-        fullscreenButton.title = enabled ? 'Exit full screen (F4)' : 'Full screen (F4)';
+        fullscreenButton.title = enabled ? 'Exit full screen (Ctrl+F11)' : 'Full screen (Ctrl+F11)';
     }
 
     function toggleFullscreen() {
@@ -345,6 +348,13 @@ document.addEventListener('DOMContentLoaded', function () {
     let lastKeyTime = 0;
     let rapidInput = false;
     let scanTimer = null;
+
+    if (window.pmsAddCleanup) {
+        window.pmsAddCleanup(function () {
+            if (messageTimer) clearTimeout(messageTimer);
+            if (scanTimer) clearTimeout(scanTimer);
+        });
+    }
     searchInput.addEventListener('keydown', function (event) {
         const now = performance.now();
         if (event.key.length === 1 && lastKeyTime && now - lastKeyTime < 55) {
@@ -387,13 +397,13 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    document.addEventListener('click', function (event) {
+    onDocument('click', function (event) {
         if (!searchField.contains(event.target)) {
             hideResults();
         }
     });
 
-    document.addEventListener('click', async function (event) {
+    onDocument('click', async function (event) {
         const addButton = event.target.closest('.pos-add');
         if (addButton) {
             const result = addButton.closest('.pos-result');
@@ -414,7 +424,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    document.addEventListener('change', async function (event) {
+    onDocument('change', async function (event) {
         if (event.target.classList.contains('pos-batch')) {
             const option = event.target.options[event.target.selectedIndex];
             const qty = event.target.closest('.pos-result').querySelector('.pos-add-qty');
@@ -457,18 +467,11 @@ document.addEventListener('DOMContentLoaded', function () {
             showMessage('Insufficient payment. Change cannot be negative.', true);
             return;
         }
-        const customer = customerInput.value.trim();
-        if (customer.length > 150) {
-            showMessage('Customer name is too long.', true);
-            return;
-        }
-
         checkoutButton.disabled = true;
         const payload = await postData('/pos/checkout/', {
             discount_percent: discountInput.value,
             payment_method: paymentSelect.value,
             amount_paid: paidInput.value,
-            customer_name: customer,
         });
         checkoutButton.disabled = currentCount === 0;
 
@@ -481,7 +484,6 @@ document.addEventListener('DOMContentLoaded', function () {
         renderCart(cleared);
         discountInput.value = '0';
         paidTouched = false;
-        customerInput.value = '';
         paymentSelect.value = 'cash';
         updateSummary();
 
@@ -498,73 +500,6 @@ document.addEventListener('DOMContentLoaded', function () {
     successModal.querySelectorAll('[data-close-success]').forEach(function (element) {
         element.addEventListener('click', closeSuccessModal);
     });
-    // Camera scanner (optional companion to USB scanners).
-    const openButton = document.getElementById('scan-barcode-btn');
-    const scannerModal = document.getElementById('scanner-modal');
-    const reader = document.getElementById('barcode-reader');
-    const scannerStatus = document.getElementById('scanner-status');
-    let scanner = null;
-    let scanning = false;
-
-    function setScannerStatus(text, isError) {
-        scannerStatus.textContent = text;
-        scannerStatus.classList.toggle('error-text', Boolean(isError));
-    }
-
-    function stopScanner() {
-        if (!scanner) return;
-        const current = scanner;
-        scanner = null;
-        scanning = false;
-        current.stop().then(function () {
-            current.clear();
-        }).catch(function () {
-            // Camera may already be stopped.
-        });
-    }
-
-    function closeScannerModal() {
-        stopScanner();
-        scannerModal.hidden = true;
-        reader.innerHTML = '';
-        focusScanner();
-    }
-
-    function startScanner() {
-        if (typeof Html5Qrcode === 'undefined') {
-            setScannerStatus('Scanner library failed to load. Check your internet connection.', true);
-            return;
-        }
-        if (scanning) return;
-        scanning = true;
-        setScannerStatus('Starting camera...');
-        scanner = new Html5Qrcode('barcode-reader', {verbose: false});
-        scanner.start(
-            {facingMode: 'environment'},
-            {fps: 10, qrbox: {width: 250, height: 250}},
-            async function (decodedText) {
-                closeScannerModal();
-                await addBarcode(decodedText);
-            },
-            function () {
-                // Ignore frames where no barcode was found.
-            }
-        ).catch(function (error) {
-            scanning = false;
-            setScannerStatus('Unable to start camera: ' + (error && error.message ? error.message : error), true);
-        });
-    }
-
-    if (openButton) {
-        openButton.addEventListener('click', function () {
-            scannerModal.hidden = false;
-            startScanner();
-        });
-        scannerModal.querySelectorAll('[data-close-scanner]').forEach(function (element) {
-            element.addEventListener('click', closeScannerModal);
-        });
-    }
-
     fullscreenButton.addEventListener('click', toggleFullscreen);
     shortcutsButton.addEventListener('click', openShortcuts);
     shortcutsModal.querySelectorAll('[data-close-shortcuts]').forEach(function (element) {
@@ -577,28 +512,28 @@ document.addEventListener('DOMContentLoaded', function () {
         return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
     }
 
-    document.addEventListener('keydown', function (event) {
+    onDocument('keydown', function (event) {
         if (event.key === 'F1') {
             event.preventDefault();
-            if (shortcutsModal.hidden && successModal.hidden && scannerModal.hidden) {
+            if (shortcutsModal.hidden && successModal.hidden) {
                 focusScanner();
             }
             return;
         }
         if (event.key === 'Delete' && canDeleteCartItem(event.target)) {
             event.preventDefault();
-            if (successModal.hidden && shortcutsModal.hidden && scannerModal.hidden) {
+            if (successModal.hidden && shortcutsModal.hidden) {
                 const row = cartCard.querySelector('.pos-cart-table tbody tr.is-selected');
                 const button = row && row.querySelector('.pos-remove');
                 if (!button) {
-                    showMessage('Press F2 to select a cart item first.', false, true);
+                    showMessage('Press F3 to select a cart item first.', false, true);
                     return;
                 }
                 removeCartItem(button.dataset.stockId);
             }
             return;
         }
-        if (event.key === 'F2') {
+        if (event.key === 'F3') {
             event.preventDefault();
             selectCartItem();
             return;
@@ -621,25 +556,32 @@ document.addEventListener('DOMContentLoaded', function () {
         if (event.key === 'F8') {
             event.preventDefault();
             if (!successModal.hidden) {
-                successNew.click();
+                successReceipt.click();
             }
             return;
         }
         if (event.key === 'F9') {
             event.preventDefault();
             if (!successModal.hidden) {
-                successReceipt.click();
+                successNew.click();
             }
             return;
         }
-        if (event.key === 'F4') {
+        // F2 and F4 have no POS action; swallow them in full screen so the
+        // browser does not react to them.
+        if ((event.key === 'F2' || event.key === 'F4') &&
+                document.body.classList.contains('pos-fullscreen')) {
+            event.preventDefault();
+            return;
+        }
+        if (event.ctrlKey && event.key === 'F11') {
             event.preventDefault();
             toggleFullscreen();
             return;
         }
         if (event.ctrlKey && event.key === 'Enter') {
             event.preventDefault();
-            if (successModal.hidden && shortcutsModal.hidden && scannerModal.hidden) {
+            if (successModal.hidden && shortcutsModal.hidden) {
                 checkoutButton.click();
             }
             return;
@@ -651,9 +593,6 @@ document.addEventListener('DOMContentLoaded', function () {
             } else if (!successModal.hidden) {
                 event.preventDefault();
                 closeSuccessModal();
-            } else if (!scannerModal.hidden) {
-                event.preventDefault();
-                closeScannerModal();
             } else if (!results.hidden) {
                 hideResults();
             }
@@ -675,7 +614,24 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 
-    setFullscreen(true);
+    const startFullscreen = new URLSearchParams(window.location.search).get('fullscreen') === '1';
+    setFullscreen(startFullscreen);
+    if (startFullscreen) {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete('fullscreen');
+        if (window.Turbo && Turbo.navigator && Turbo.navigator.history) {
+            Turbo.navigator.history.replace(cleanUrl);
+        } else {
+            window.history.replaceState(window.history.state, document.title, cleanUrl.href);
+        }
+    }
     updateSummary();
     focusScanner();
-});
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initPos, { once: true });
+    } else {
+        initPos();
+    }
+})();
