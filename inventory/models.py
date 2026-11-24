@@ -97,10 +97,6 @@ class Stock(models.Model):
         return f'{self.medicine.brand_name} - {self.batch}'
 
     @property
-    def stock_value(self):
-        return self.remaining * self.cost
-
-    @property
     def expiry_status(self):
         if self.expiry < date.today():
             return 'expired'

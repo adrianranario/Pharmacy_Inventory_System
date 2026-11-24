@@ -81,16 +81,13 @@ Copyright © 2025 37signals LLC
     if ("submitter" in Event.prototype) return
 
     let prototype = window.Event.prototype;
-    // Certain versions of Safari 15 have a bug where they won't
-    // populate the submitter. This hurts TurboDrive's enable/disable detection.
-    // See https://bugs.webkit.org/show_bug.cgi?id=229660
     if ("SubmitEvent" in window) {
       const prototypeOfSubmitEvent = window.SubmitEvent.prototype;
 
       if (/Apple Computer/.test(navigator.vendor) && !("submitter" in prototypeOfSubmitEvent)) {
         prototype = prototypeOfSubmitEvent;
       } else {
-        return // polyfill not needed
+        return
       }
     }
 
@@ -110,22 +107,6 @@ Copyright © 2025 37signals LLC
     lazy: "lazy"
   };
 
-  /**
-   * Contains a fragment of HTML which is updated based on navigation within
-   * it (e.g. via links or form submissions).
-   *
-   * @customElement turbo-frame
-   * @example
-   *   <turbo-frame id="messages">
-   *     <a href="/messages/expanded">
-   *       Show all expanded messages in this frame.
-   *     </a>
-   *
-   *     <form action="/messages">
-   *       Show response from this form within this frame.
-   *     </form>
-   *   </turbo-frame>
-   */
   class FrameElement extends HTMLElement {
     static delegateConstructor = undefined
 

@@ -474,7 +474,6 @@ def stocks(request):
     elif expiry_status == 'good':
         stocks = stocks.filter(expiry__gt=near_limit)
 
-    total_value = stocks.aggregate(total=Sum(F('remaining') * F('cost')))['total'] or 0
     total_remaining = stocks.aggregate(total=Sum('remaining'))['total'] or 0
 
     return render(request, 'inventory/stocks.html', {
@@ -485,7 +484,6 @@ def stocks(request):
         'selected_category': category_id,
         'expiry_status': expiry_status,
         'near_expiry_days': NEAR_EXPIRY_DAYS,
-        'total_stock_value': total_value,
         'total_remaining': total_remaining,
         'can_manage': can_manage_inventory(request.user),
     })

@@ -23,15 +23,6 @@
         <span class="stat-meta">{{ total_units }} units on hand</span>
     </a>
 
-    <a class="stat-card" href="{% url 'stocks' %}">
-        <span class="stat-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6-4.6-1.9 4.6-1.9L12 3Z"/><path d="m19 15 .8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15Z"/></svg>
-        </span>
-        <span class="stat-label">Inventory value</span>
-        <strong class="stat-value">{{ stock_value }}</strong>
-        <span class="stat-meta">At current cost</span>
-    </a>
-
     <a class="stat-card is-alert" href="{% url 'alerts' %}?type=low_stock">
         <span class="stat-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>

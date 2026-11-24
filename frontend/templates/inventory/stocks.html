@@ -8,7 +8,7 @@
     <div class="page-header">
         <div>
             <h2>Stocks</h2>
-            <p class="muted">Batch levels and value of your medicine inventory.</p>
+            <p class="muted">Batch levels of your medicine inventory.</p>
         </div>
         {% if can_manage %}
             <a class="button" href="{% url 'stock-add' %}">Add Stock</a>
@@ -45,7 +45,7 @@
     </form>
 
     <p class="muted stock-summary">
-        {{ total_remaining }} units on hand &middot; Total stock value: {{ total_stock_value|floatformat:2 }}
+        {{ total_remaining }} units on hand
     </p>
 
     {% if stocks %}
@@ -59,7 +59,6 @@
                         <th>Status</th>
                         <th>Remaining</th>
                         <th>Cost</th>
-                        <th>Stock Value</th>
                         {% if can_manage %}<th>Actions</th>{% endif %}
                     </tr>
                 </thead>
@@ -80,7 +79,6 @@
                             </td>
                             <td>{{ stock.remaining }}</td>
                             <td>{{ stock.cost|floatformat:2 }}</td>
-                            <td>{{ stock.stock_value|floatformat:2 }}</td>
                             {% if can_manage %}
                                 <td class="actions">
                                     <a href="{% url 'stock-edit' stock.pk %}">Edit</a>

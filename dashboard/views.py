@@ -28,7 +28,6 @@ def home(request):
     totals = Stock.objects.aggregate(
         batches=Count('pk'),
         units=Sum('remaining'),
-        value=Sum(F('remaining') * F('cost')),
     )
 
     recent_alerts = []
@@ -59,7 +58,6 @@ def home(request):
         'medicine_count': Medicine.objects.count(),
         'stock_count': totals['batches'],
         'total_units': f"{(totals['units'] or 0):,}",
-        'stock_value': f"₱{(totals['value'] or 0):,.2f}",
         'low_stock_count': low_stock.count(),
         'expired_count': expired.count(),
         'near_expiry_count': near_expiry.count(),

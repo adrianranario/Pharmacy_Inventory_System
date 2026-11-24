@@ -5,8 +5,6 @@
         Turbo.config.forms.mode = 'off';
     }
 
-    // turbo.js and this script are re-evaluated with each new body. The shell
-    // listeners only need to exist once because the sidebar is permanent.
     if (window.__pmsShellReady) return;
     window.__pmsShellReady = true;
 
