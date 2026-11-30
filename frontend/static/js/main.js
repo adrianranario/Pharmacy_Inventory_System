@@ -198,5 +198,28 @@
         }
     });
 
+    // ---------- Phone-friendly tables ----------
+    // On small screens list tables turn into stacked cards (see style.css).
+    // Each cell gets its column heading as data-label so the card can show
+    // "Batch: BT-2" instead of a bare value. The POS cart keeps its layout.
+    function labelTables(root) {
+        (root || document).querySelectorAll('table.data-table:not(.pos-cart-table)').forEach(function (table) {
+            const headings = Array.from(table.querySelectorAll('thead th')).map(function (th) {
+                return th.textContent.trim();
+            });
+            table.classList.add('stack-on-phone');
+            table.querySelectorAll('tbody tr').forEach(function (row) {
+                Array.from(row.children).forEach(function (cell, index) {
+                    if (headings[index] && !cell.hasAttribute('data-label')) {
+                        cell.setAttribute('data-label', headings[index]);
+                    }
+                });
+            });
+        });
+    }
+
+    document.addEventListener('turbo:load', function () { labelTables(); });
+    labelTables();
+
     syncActiveNav();
 })();

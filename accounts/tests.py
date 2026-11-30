@@ -83,3 +83,13 @@ class RolesUserPaginationTests(TestCase):
         self.assertEqual(len(response.context['users']), 10)
         self.assertContains(response, 'of 12')
         self.assertEqual(len(self.client.get(reverse('roles'), {'page': 2}).context['users']), 2)
+
+
+class AppVersionTests(TestCase):
+    def test_sidebar_shows_configured_version(self):
+        from django.conf import settings
+        self.client.force_login(get_user_model().objects.create_superuser('ver', 'v@example.com', 'pass'))
+        response = self.client.get(reverse('dashboard'))
+        self.assertContains(response, f'v{settings.APP_VERSION} &middot; Pharmacy POS')
+        with self.settings(APP_VERSION='9.9.9'):
+            self.assertContains(self.client.get(reverse('dashboard')), 'v9.9.9 &middot;')

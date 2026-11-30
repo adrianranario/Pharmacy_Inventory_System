@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Pharmacy Inventory System &amp; POS{% endblock %}</title>
     <link rel="icon" href="{% static 'images/pmslogo.png' %}" type="image/png">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=13">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=15">
     <script>
         // Apply the saved collapsed-sidebar state before the first paint so
         // full page loads don't flash the expanded sidebar.
@@ -111,7 +111,7 @@
                 {% endwith %}
             </nav>
 
-            <div class="sidebar-footer">v1.0 &middot; Pharmacy POS</div>
+            <div class="sidebar-footer">v{{ app_version }} &middot; Pharmacy POS</div>
         </aside>
 
         <div class="main-area">
@@ -183,7 +183,7 @@
     </div>
 
     <script src="{% static 'js/turbo.js' %}?v=2"></script>
-    <script src="{% static 'js/main.js' %}?v=4"></script>
+    <script src="{% static 'js/main.js' %}?v=5"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

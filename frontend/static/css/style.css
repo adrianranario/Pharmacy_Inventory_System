@@ -25,7 +25,11 @@
 
 * { box-sizing: border-box; }
 
-html { font-size: 112.5%; } /* 18px base: every rem size scales up */
+html {
+    font-size: 112.5%; /* 18px base: every rem size scales up */
+    -webkit-text-size-adjust: 100%; /* stop phones from re-scaling text on rotate */
+    text-size-adjust: 100%;
+}
 
 body {
     margin: 0;
@@ -512,10 +516,12 @@ button[type="submit"]:not(.nav-item):hover, .button:hover { background: var(--ac
 
 .filter-bar {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
     margin-bottom: 1rem;
 }
+.filter-bar input { flex: 1 1 14rem; min-width: 0; }
 .filter-bar label { margin: 0; font-size: 0.85rem; }
 .filter-bar select { max-width: 16rem; }
 
@@ -530,7 +536,7 @@ button[type="submit"]:not(.nav-item):hover, .button:hover { background: var(--ac
 .filter-field label { margin: 0; font-size: 0.85rem; }
 .filter-field input,
 .filter-field select { max-width: none; }
-.filter-search input { min-width: 16rem; }
+.filter-search input { min-width: min(16rem, 100%); }
 .filter-actions { display: flex; gap: 0.5rem; }
 .filter-actions button,
 .filter-actions .button { padding: 0.55rem 1.1rem; }
@@ -1436,4 +1442,129 @@ body.receipt-fullscreen .receipt-page {
     .pos-card-header { flex-direction: column; gap: 0.5rem; }
     .pos-result-price { min-width: auto; text-align: left; }
     .receipt-meta { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================
+   Phones (<= 700px): compact spacing, stacked filters, tables as cards.
+   ===================================================================== */
+@media (max-width: 700px) {
+    .content { padding: 0.85rem; }
+    .topbar { gap: 0.6rem; min-height: 60px; padding: 0 0.85rem; }
+    .page-title { min-width: 0; overflow: hidden; font-size: 1.05rem; text-overflow: ellipsis; white-space: nowrap; }
+    .card { padding: 1rem; border-radius: 12px; }
+    .page-header { gap: 0.75rem; margin-bottom: 1rem; }
+    .page-header h2 { font-size: 1.3rem; }
+    .page-header > .button { width: 100%; text-align: center; }
+
+    /* Dashboard: two compact stat cards per row. */
+    .dashboard-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-bottom: 0.85rem; }
+    .stat-card { gap: 0.2rem; padding: 0.8rem; }
+    .stat-icon { width: 30px; height: 30px; }
+    .stat-label { font-size: 0.66rem; }
+    .stat-value { font-size: 1.35rem; }
+    .stat-meta { font-size: 0.72rem; }
+    .quick-actions-bar { padding: 0.75rem; }
+    .quick-actions-label { flex-basis: 100%; }
+    .quick-action { flex: 1 1 100%; justify-content: center; padding: 0.7rem; }
+
+    /* Filters: two columns; search and buttons span the full width. */
+    .stock-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+    .filter-search,
+    .filter-actions { grid-column: 1 / -1; }
+    .filter-field input,
+    .filter-field select,
+    .filter-search input { width: 100%; min-width: 0; max-width: none; }
+    .filter-actions button,
+    .filter-actions .button,
+    .filter-bar button,
+    .filter-bar .button { flex: 1; text-align: center; }
+    .filter-bar input { flex-basis: 100%; max-width: none; }
+
+    /* Tables become a list of cards: one card per row, "Label  value" lines.
+       Labels come from the column headings (main.js sets data-label). */
+    .table-wrapper:has(.stack-on-phone) { overflow: visible; }
+    .stack-on-phone,
+    .stack-on-phone tbody,
+    .stack-on-phone tr,
+    .stack-on-phone td { display: block; width: 100%; }
+    .stack-on-phone thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+    .stack-on-phone tr {
+        margin-bottom: 0.65rem;
+        padding: 0.5rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        background: rgb(255 255 255 / 0.35);
+    }
+    .stack-on-phone tbody tr:hover { background: rgb(255 255 255 / 0.35); }
+    .stack-on-phone td {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.25rem 1rem;
+        padding: 0.4rem 0;
+        border-bottom: 1px dashed var(--border);
+        text-align: right;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    .stack-on-phone td:last-child { border-bottom: 0; }
+    .stack-on-phone td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 auto;
+        color: var(--muted);
+        font-size: 0.7rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-align: left;
+        text-transform: uppercase;
+    }
+    .stack-on-phone td[data-label=""]::before { content: none; }
+    .stack-on-phone .status-cell { justify-content: flex-end; }
+    /* Long text (audit descriptions): label on top, text below, left-aligned. */
+    .stack-on-phone td.audit-description { display: block; min-width: 0; max-width: none; text-align: left; }
+    .stack-on-phone td.audit-description::before { display: block; margin-bottom: 0.2rem; }
+    .stack-on-phone td.actions { justify-content: flex-end; gap: 0.5rem; padding-top: 0.6rem; }
+    .stack-on-phone td.actions::before { content: none; }
+    .stack-on-phone td.actions a {
+        padding: 0.4rem 0.85rem;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        font-size: 0.85rem;
+        text-decoration: none;
+    }
+    /* Status colour moves from the first cell to the card's left edge. */
+    .stack-on-phone .status-row > td:first-child { box-shadow: none; }
+    .stack-on-phone tr.status-row { border-left-width: 5px; }
+    .stack-on-phone tr.status-expired { border-left-color: #dc2626; background: rgb(220 38 38 / 0.06); }
+    .stack-on-phone tr.status-near_expiry { border-left-color: #f59e0b; background: rgb(245 158 11 / 0.08); }
+    .stack-on-phone tr.status-low_stock { border-left-color: #f97316; }
+    .stack-on-phone tr.status-out_of_stock,
+    .stack-on-phone tr.status-empty { border-left-color: #94a3b8; }
+    .stack-on-phone tr.status-good { border-left-color: #16a34a; }
+
+    /* Pagination: just "Prev  [current]  Next" with the count above. */
+    .pagination { flex-direction: column; align-items: stretch; }
+    .pagination > .muted { text-align: center; }
+    .pagination-links { justify-content: center; }
+    .pagination-links .page-link:not(.active):not(:first-child):not(:last-child),
+    .pagination-links .page-ellipsis { display: none; }
+    .pagination-links .page-link { padding: 0.5rem 0.9rem; }
+
+    /* Notification panel fills the width under the top bar. */
+    .notification-panel {
+        position: fixed;
+        top: 66px;
+        right: 0.6rem;
+        left: 0.6rem;
+        width: auto;
+        max-height: calc(100vh - 80px);
+        max-height: calc(100dvh - 80px);
+    }
 }

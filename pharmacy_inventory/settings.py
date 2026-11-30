@@ -13,6 +13,10 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
+
+# Web app version shown in the sidebar footer. Bump on each release:
+# MAJOR for breaking changes, MINOR for new features, PATCH for fixes.
+APP_VERSION = '1.1.0'
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 
@@ -65,6 +69,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'accounts.context_processors.access',
+                'pharmacy_inventory.context_processors.app_info',
                 'inventory.context_processors.notifications',
                 'django.contrib.messages.context_processors.messages',
             ],
