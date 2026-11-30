@@ -21,5 +21,4 @@ urlpatterns = [
     path('stocks/add/', views.stock_add, name='stock-add'),
     path('stocks/<int:pk>/edit/', views.stock_edit, name='stock-edit'),
     path('stocks/<int:pk>/delete/', views.stock_delete, name='stock-delete'),
-    path('alerts/', views.alerts, name='alerts'),
 ]

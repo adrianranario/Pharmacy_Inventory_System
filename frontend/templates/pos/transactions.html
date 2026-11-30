@@ -50,7 +50,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="muted">Showing the {{ sales|length }} most recent transaction{{ sales|length|pluralize }}.</p>
+        {% include "_pagination.html" with label="Transaction pages" %}
     {% else %}
         <p class="muted">No transactions found.</p>
     {% endif %}

@@ -3,6 +3,7 @@ from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from accounts.audit import log_action
 from accounts.models import AuditLog
 from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import F, Q
 from django.http import HttpResponse, JsonResponse
@@ -338,6 +339,9 @@ def new_sale(request):
     return redirect('pos-home')
 
 
+TRANSACTIONS_PER_PAGE = 10
+
+
 @login_required
 def transactions(request):
     query = (request.GET.get('q') or '').strip()
@@ -348,8 +352,14 @@ def transactions(request):
             | Q(or_number__icontains=query)
             | Q(sold_by__username__icontains=query)
         )
+    page_obj = Paginator(sales, TRANSACTIONS_PER_PAGE).get_page(request.GET.get('page'))
+    filter_query = request.GET.copy()
+    filter_query.pop('page', None)
     return render(request, 'pos/transactions.html', {
         'page_title': 'Transactions',
-        'sales': sales[:100],
+        'sales': page_obj,
+        'page_obj': page_obj,
+        'page_range': page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1),
+        'filter_query': filter_query.urlencode(),
         'query': query,
     })

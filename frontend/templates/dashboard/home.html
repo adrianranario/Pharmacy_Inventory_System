@@ -23,7 +23,7 @@
         <span class="stat-meta">{{ total_units }} units on hand</span>
     </a>
 
-    <a class="stat-card is-alert" href="{% url 'alerts' %}?type=low_stock">
+    <a class="stat-card is-alert" href="{% url 'stocks' %}" data-open-notifications="low_stock">
         <span class="stat-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
         </span>
@@ -32,7 +32,7 @@
         <span class="stat-meta">At or below reorder level</span>
     </a>
 
-    <a class="stat-card is-alert" href="{% url 'alerts' %}?type=expired">
+    <a class="stat-card is-alert" href="{% url 'stocks' %}?expiry_status=expired">
         <span class="stat-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
         </span>
@@ -41,7 +41,7 @@
         <span class="stat-meta">Batches past expiry</span>
     </a>
 
-    <a class="stat-card is-alert" href="{% url 'alerts' %}?type=near_expiry">
+    <a class="stat-card is-alert" href="{% url 'stocks' %}?expiry_status=near_expiry">
         <span class="stat-icon">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v5c0 5 3.5 8.5 8 10 4.5-1.5 8-5 8-10V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></svg>
         </span>
@@ -58,13 +58,13 @@
                 <h2>Attention needed</h2>
                 <p class="muted">Latest stock and expiry alerts.</p>
             </div>
-            <a href="{% url 'alerts' %}">View all</a>
+            <a href="{% url 'stocks' %}" data-open-notifications="all">View all</a>
         </div>
         {% if recent_alerts %}
             <ul class="alert-list">
                 {% for alert in recent_alerts %}
                     <li>
-                        <span class="alert-kind"><span class="alert-dot"></span>{{ alert.kind }}</span>
+                        <span class="alert-kind"><span class="alert-dot"></span>{{ alert.label }}</span>
                         <span class="alert-title">{{ alert.title }}</span>
                         <span class="alert-detail">{{ alert.detail }}</span>
                     </li>
@@ -87,7 +87,7 @@
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2l2.4 12h11.2L20 7H6"/></svg>
                 Open Point of Sale
             </a>
-            <a class="quick-action" href="{% url 'alerts' %}">
+            <a class="quick-action" href="{% url 'stocks' %}" data-open-notifications="all">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
                 Review Alerts
             </a>

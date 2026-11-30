@@ -22,7 +22,6 @@
         [/^\/inventory\/categories\/?$/, '/inventory/categories/'],
         [/^\/inventory\/suppliers\/?$/, '/inventory/suppliers/'],
         [/^\/inventory\/stocks\/?$/, '/inventory/stocks/'],
-        [/^\/inventory\/alerts\/?$/, '/inventory/alerts/'],
         [/^\/accounts\/roles\/?$/, '/accounts/roles/'],
         [/^\/accounts\/audit-logs\/?$/, '/accounts/audit-logs/'],
         [/^\/accounts\/settings\/?$/, '/accounts/settings/'],
@@ -71,9 +70,72 @@
         if (toggle) toggle.setAttribute('aria-expanded', 'false');
     }
 
+    // ---------- Topbar notifications ----------
+
+    function notificationParts() {
+        return {
+            toggle: document.getElementById('notification-toggle'),
+            panel: document.getElementById('notification-panel'),
+        };
+    }
+
+    function filterNotifications(kind) {
+        const { panel } = notificationParts();
+        if (!panel) return;
+        panel.querySelectorAll('.notification-tab').forEach(function (tab) {
+            const active = tab.dataset.notificationFilter === kind;
+            tab.classList.toggle('active', active);
+            tab.setAttribute('aria-selected', String(active));
+        });
+        let visible = 0;
+        panel.querySelectorAll('.notification-list li[data-kind]').forEach(function (item) {
+            const show = kind === 'all' || item.dataset.kind === kind;
+            item.hidden = !show;
+            if (show) visible += 1;
+        });
+        const empty = panel.querySelector('.notification-empty');
+        if (empty) empty.hidden = visible > 0;
+    }
+
+    function setNotificationsOpen(open, kind) {
+        const { toggle, panel } = notificationParts();
+        if (!toggle || !panel) return;
+        if (open) filterNotifications(kind || 'all');
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+    }
+
+    window.pmsOpenNotifications = function (kind) {
+        setNotificationsOpen(true, kind);
+    };
+
     document.addEventListener('click', function (event) {
         const target = event.target instanceof Element ? event.target : null;
         if (!target) return;
+
+        const opener = target.closest('[data-open-notifications]');
+        if (opener) {
+            event.preventDefault();
+            event.stopPropagation();
+            setNotificationsOpen(true, opener.dataset.openNotifications || 'all');
+            const { toggle } = notificationParts();
+            if (toggle) toggle.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+
+        if (target.closest('#notification-toggle')) {
+            const { panel } = notificationParts();
+            setNotificationsOpen(panel ? panel.hidden : false);
+            return;
+        }
+
+        const tab = target.closest('[data-notification-filter]');
+        if (tab) {
+            filterNotifications(tab.dataset.notificationFilter);
+            return;
+        }
+
+        if (!target.closest('#notification-panel')) setNotificationsOpen(false);
 
         if (target.closest('#sidebar-toggle')) {
             const open = document.body.classList.toggle('sidebar-open');
@@ -92,7 +154,14 @@
     });
 
     document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closeMobileSidebar();
+        if (event.key !== 'Escape') return;
+        const { toggle, panel } = notificationParts();
+        if (panel && !panel.hidden) {
+            setNotificationsOpen(false);
+            if (toggle) toggle.focus();
+            return;
+        }
+        closeMobileSidebar();
     });
 
     window.addEventListener('resize', function () {

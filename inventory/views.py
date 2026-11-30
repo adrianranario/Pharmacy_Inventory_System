@@ -5,8 +5,7 @@ from accounts.models import AuditLog
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, F, Q, Sum, Value
-from django.db.models.functions import Coalesce
+from django.db.models import Count, Q, Sum
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
@@ -587,76 +586,4 @@ def stock_delete(request, pk):
     return render(request, 'inventory/stock_confirm_delete.html', {
         'page_title': 'Delete Stock',
         'stock': stock,
-    })
-
-
-@login_required
-def alerts(request):
-    today = date.today()
-    near_limit = today + timedelta(days=NEAR_EXPIRY_DAYS)
-
-    low_stock = (
-        Medicine.objects
-        .annotate(total_remaining=Coalesce(Sum('stocks__remaining'), Value(0)))
-        .filter(reorder_level__gt=0, total_remaining__lte=F('reorder_level'))
-        .select_related('category', 'supplier')
-    )
-    expired = Stock.objects.filter(expiry__lt=today).select_related('medicine')
-    near_expiry = Stock.objects.filter(
-        expiry__gte=today, expiry__lte=near_limit
-    ).select_related('medicine')
-
-    items = []
-    for medicine in low_stock:
-        items.append({
-            'kind': 'low_stock',
-            'medicine': medicine.brand_name,
-            'batch': '',
-            'expiry': None,
-            'remaining': medicine.total_remaining,
-            'threshold': medicine.reorder_level,
-            'stock_id': None,
-        })
-    for stock in expired:
-        items.append({
-            'kind': 'expired',
-            'medicine': stock.medicine.brand_name,
-            'batch': stock.batch,
-            'expiry': stock.expiry,
-            'remaining': stock.remaining,
-            'threshold': None,
-            'stock_id': stock.pk,
-        })
-    for stock in near_expiry:
-        items.append({
-            'kind': 'near_expiry',
-            'medicine': stock.medicine.brand_name,
-            'batch': stock.batch,
-            'expiry': stock.expiry,
-            'remaining': stock.remaining,
-            'threshold': None,
-            'stock_id': stock.pk,
-        })
-
-    priority = {'expired': 0, 'near_expiry': 1, 'low_stock': 2}
-    items.sort(key=lambda item: (priority[item['kind']], item['expiry'] or date.max))
-
-    selected_type = request.GET.get('type', '')
-    if selected_type in priority:
-        items = [item for item in items if item['kind'] == selected_type]
-
-    low_stock_count = low_stock.count()
-    expired_count = expired.count()
-    near_expiry_count = near_expiry.count()
-
-    return render(request, 'inventory/alerts.html', {
-        'page_title': 'Alerts',
-        'alerts': items,
-        'selected_type': selected_type,
-        'low_stock_count': low_stock_count,
-        'expired_count': expired_count,
-        'near_expiry_count': near_expiry_count,
-        'total_count': low_stock_count + expired_count + near_expiry_count,
-        'near_expiry_days': NEAR_EXPIRY_DAYS,
-        'can_manage': can_manage_inventory(request.user),
     })
