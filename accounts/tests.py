@@ -71,3 +71,15 @@ class AuditLogFilterTests(TestCase):
         )
         response = self.client.get(reverse('audit-logs'), {'action': 'edit'})
         self.assertContains(response, 'action=edit&amp;page=2')
+
+
+class RolesUserPaginationTests(TestCase):
+    def test_user_list_is_paginated(self):
+        User = get_user_model()
+        self.client.force_login(User.objects.create_superuser('root', 'r@example.com', 'pass'))
+        for i in range(12):
+            User.objects.create_user(f'staff{i:02d}', f's{i}@example.com', 'pass')
+        response = self.client.get(reverse('roles'))
+        self.assertEqual(len(response.context['users']), 10)
+        self.assertContains(response, 'of 12')
+        self.assertEqual(len(self.client.get(reverse('roles'), {'page': 2}).context['users']), 2)

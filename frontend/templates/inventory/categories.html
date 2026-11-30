@@ -58,6 +58,7 @@
                 </tbody>
             </table>
         </div>
+        {% include "_pagination.html" with label="Category pages" %}
     {% else %}
         <p class="muted">{% if search %}No categories match your search.{% else %}No categories registered yet.{% endif %}</p>
     {% endif %}

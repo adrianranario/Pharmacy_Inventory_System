@@ -51,57 +51,21 @@
     </a>
 </div>
 
-<div class="dashboard-panels">
-    <section class="card">
-        <div class="page-header">
-            <div>
-                <h2>Attention needed</h2>
-                <p class="muted">Latest stock and expiry alerts.</p>
-            </div>
-            <a href="{% url 'stocks' %}" data-open-notifications="all">View all</a>
-        </div>
-        {% if recent_alerts %}
-            <ul class="alert-list">
-                {% for alert in recent_alerts %}
-                    <li>
-                        <span class="alert-kind"><span class="alert-dot"></span>{{ alert.label }}</span>
-                        <span class="alert-title">{{ alert.title }}</span>
-                        <span class="alert-detail">{{ alert.detail }}</span>
-                    </li>
-                {% endfor %}
-            </ul>
-        {% else %}
-            <p class="muted">No current alerts. Your inventory looks good.</p>
-        {% endif %}
-    </section>
-
-    <section class="card">
-        <div class="page-header">
-            <div>
-                <h2>Quick actions</h2>
-                <p class="muted">Jump back into your daily work.</p>
-            </div>
-        </div>
-        <div class="quick-actions">
-            <a class="quick-action" href="{% url 'pos-home' %}">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2l2.4 12h11.2L20 7H6"/></svg>
-                Open Point of Sale
-            </a>
-            <a class="quick-action" href="{% url 'stocks' %}" data-open-notifications="all">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
-                Review Alerts
-            </a>
-            {% if can_manage %}
-                <a class="quick-action" href="{% url 'stock-add' %}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
-                    Receive Stock
-                </a>
-                <a class="quick-action" href="{% url 'medicine-add' %}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
-                    Add Medicine
-                </a>
-            {% endif %}
-        </div>
-    </section>
-</div>
+<section class="quick-actions-bar" aria-label="Quick actions">
+    <span class="quick-actions-label">Quick actions</span>
+    <a class="quick-action" href="{% url 'pos-home' %}">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h2l2.4 12h11.2L20 7H6"/></svg>
+        Open Point of Sale
+    </a>
+    {% if can_manage %}
+        <a class="quick-action" href="{% url 'stock-add' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Receive Stock
+        </a>
+        <a class="quick-action" href="{% url 'medicine-add' %}">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            Add Medicine
+        </a>
+    {% endif %}
+</section>
 {% endblock %}

@@ -9,7 +9,7 @@ from inventory.permissions import can_manage_inventory
 
 @login_required
 def home(request):
-    items, counts = alerts_for_request(request)
+    _, counts = alerts_for_request(request)
     totals = Stock.objects.aggregate(
         batches=Count('pk'),
         units=Sum('remaining'),
@@ -23,6 +23,5 @@ def home(request):
         'expired_count': counts['expired'],
         'near_expiry_count': counts['near_expiry'],
         'near_expiry_days': NEAR_EXPIRY_DAYS,
-        'recent_alerts': items[:5],
         'can_manage': can_manage_inventory(request.user),
     })

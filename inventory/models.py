@@ -97,6 +97,21 @@ class Stock(models.Model):
         return f'{self.medicine.brand_name} - {self.batch}'
 
     @property
+    def days_to_expiry(self):
+        """Days until expiry; negative once expired."""
+        return (self.expiry - date.today()).days
+
+    @property
+    def days_since_expiry(self):
+        return -self.days_to_expiry
+
+    @property
+    def row_status(self):
+        """Colour for the Stocks table row. An emptied batch is just 'empty',
+        even if expired: there is nothing left on the shelf to act on."""
+        return 'empty' if self.remaining == 0 else self.expiry_status
+
+    @property
     def expiry_status(self):
         if self.expiry < date.today():
             return 'expired'

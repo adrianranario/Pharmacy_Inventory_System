@@ -10,7 +10,6 @@
 
     let nextActiveHref = null;
     let nextUserInfo = null;
-    let restoreCollapsed = false;
 
     const navRules = [
         [/^\/$/, '/'],
@@ -149,7 +148,10 @@
         }
 
         if (target.closest('#sidebar-collapse')) {
-            document.body.classList.toggle('sidebar-collapsed');
+            // Kept on <html>, which Turbo never replaces, so the collapsed
+            // state survives page changes without the sidebar re-animating.
+            const collapsed = document.documentElement.classList.toggle('sidebar-collapsed');
+            try { localStorage.setItem('pms-sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) {}
         }
     });
 
@@ -172,7 +174,6 @@
         while (pageCleanups.length) pageCleanups.pop()();
 
         const newBody = event.detail && event.detail.newBody;
-        restoreCollapsed = document.body.classList.contains('sidebar-collapsed');
         nextActiveHref = null;
         nextUserInfo = null;
         if (!newBody) return;
@@ -195,7 +196,6 @@
             if (name) name.textContent = nextUserInfo[0];
             if (role) role.textContent = nextUserInfo[1];
         }
-        if (restoreCollapsed) document.body.classList.add('sidebar-collapsed');
     });
 
     syncActiveNav();

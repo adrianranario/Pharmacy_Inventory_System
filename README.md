@@ -23,7 +23,7 @@ python manage.py runserver
 - `pharmacy_inventory/` - Django project settings and root URLs
 - `frontend/` - Shared templates (`templates/`) and static assets (`static/css`, `static/js`, `static/images`)
 - `dashboard/` - Dashboard page (`/`)
-- `inventory/` - Medicines, categories, suppliers, stocks, alerts (`/inventory/`)
+- `inventory/` - Medicines, categories, suppliers, stocks, and stock alerts (`/inventory/`)
 - `accounts/` - Log in/out, roles, audit logs, settings (`/accounts/`)
 - `pos/` - Point-of-sale app (`/pos/`)
 - Admin site: `/admin/` (create a superuser with `python manage.py createsuperuser`)
@@ -38,10 +38,10 @@ Navigation uses a vendored Turbo Drive build (`frontend/static/js/turbo.js`). Cl
 | Point of Sale | `/pos/` (all signed-in users; scan/search medicines, build a cart, and complete sales) |
 | Transactions | `/pos/transactions/` (searchable history of completed sales with printable receipts) |
 | Medicines | `/inventory/medicines/` |
-| Categories | `/inventory/categories/` (add/edit/delete for admins and pharmacists) |
-| Suppliers | `/inventory/suppliers/` (add/edit/delete for admins and pharmacists) |
-| Stocks | `/inventory/stocks/` (add/edit/delete batch records for admins and pharmacists; search by medicine/batch, filter by category and expiry status) |
-| Alerts | `/inventory/alerts/` (expired batches, near-expiry batches, and low-stock medicines; filterable) |
+| Categories | `/inventory/categories/` (add/edit/delete for administrators only; read-only for pharmacists and cashiers) |
+| Suppliers | `/inventory/suppliers/` (add/edit/delete for administrators only; read-only for pharmacists and cashiers) |
+| Stocks | `/inventory/stocks/` (add/edit/delete batch records for administrators only; search by medicine/batch, filter by category and expiry status) |
+| Alerts | Bell icon in the top bar on every page (expired batches, near-expiry batches, and low-stock medicines; filterable by type) |
 | Roles | `/accounts/roles/` (superusers and Administrators only; role overview and staff user list with search, role filter, add/edit; superusers are managed in Django admin) |
 | Audit Logs | `/accounts/audit-logs/` (superusers and Administrators only; sign-in/sign-out/failed sign-in plus add/edit/delete with before/after descriptions) |
 | Accounts & Settings | `/accounts/settings/` (profile, role, and change password) |
@@ -53,7 +53,7 @@ There is no public signup. Administrators create users in `/admin/` and can assi
 ## Medicines
 
 - Category and Supplier are optional. Leave them blank to save the medicine, then fill them in later while editing — or type a new name in **Add New Category** / **Add New Supplier** to create one on the spot.
-- Administrators (superusers / `Administrator` group) and users in the `Pharmacist` group can add, edit, and delete medicines. Cashiers cannot.
+- Only administrators (superusers / `Administrator` group) can add, edit, and delete medicines, categories, suppliers, and stock. Pharmacists and cashiers have read-only access.
 - Edit at `/inventory/medicines/<id>/edit/` and delete at `/inventory/medicines/<id>/delete/`.
 - Barcodes are assigned when stock is received: open **Stocks**, choose **Add Stock**, and use the optional **Register Barcode** field. A medicine can have several barcodes; type one per line. The field also accepts a USB scanner in HID/keyboard mode.
 - Barcodes are no longer entered or shown on the medicine form/list; they stay linked to the medicine so POS lookups keep working.

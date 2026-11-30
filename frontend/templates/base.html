@@ -6,7 +6,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Pharmacy Inventory System &amp; POS{% endblock %}</title>
     <link rel="icon" href="{% static 'images/pmslogo.png' %}" type="image/png">
-    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=13">
+    <script>
+        // Apply the saved collapsed-sidebar state before the first paint so
+        // full page loads don't flash the expanded sidebar.
+        try { if (localStorage.getItem('pms-sidebar-collapsed') === '1') document.documentElement.classList.add('sidebar-collapsed'); } catch (e) {}
+    </script>
     {% block extra_head %}{% endblock %}
 </head>
 <body{% block body_class %}{% endblock %}>
@@ -16,7 +21,10 @@
         <aside class="sidebar" id="sidebar" data-turbo-permanent>
             <div class="sidebar-brand">
                 <a class="brand-mark" href="{% url 'dashboard' %}" title="Dashboard"><img src="{% static 'images/pmslogo.png' %}" alt="PMS logo"></a>
-                <a class="brand-name" href="{% url 'dashboard' %}">Pharmacy <strong>POS</strong></a>
+                <a class="brand-name" href="{% url 'dashboard' %}">
+                    <span class="brand-title">Pharmacy <span class="brand-accent">POS</span></span>
+                    <span class="brand-tagline">Inventory &amp; Sales</span>
+                </a>
                 <button type="button" class="collapse-button" id="sidebar-collapse" title="Collapse sidebar" aria-label="Collapse sidebar">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
                 </button>
@@ -175,7 +183,7 @@
     </div>
 
     <script src="{% static 'js/turbo.js' %}?v=2"></script>
-    <script src="{% static 'js/main.js' %}?v=3"></script>
+    <script src="{% static 'js/main.js' %}?v=4"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

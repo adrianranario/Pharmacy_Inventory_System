@@ -5,18 +5,20 @@ from accounts.models import AuditLog
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import transaction
-from django.db.models import Count, Q, Sum
+from django.db.models import Count, Exists, F, OuterRef, Q, Subquery, Sum, Value
+from django.db.models.functions import Coalesce
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import CategoryForm, MedicineForm, StockForm, SupplierForm
 from .models import NEAR_EXPIRY_DAYS, Category, Medicine, MedicineBarcode, Stock, Supplier
 from .permissions import can_manage_inventory
+from pharmacy_inventory.pagination import paginate
 
 
 def _deny_if_not_manager(request, redirect_to='medicines'):
     if not can_manage_inventory(request.user):
-        messages.error(request, 'Only administrators and pharmacists can manage inventory records.')
+        messages.error(request, 'Only administrators can add, edit, or delete inventory records. Your role has read-only access.')
         return redirect(redirect_to)
     return None
 
@@ -80,14 +82,79 @@ def medicines(request):
     if selected_category:
         medicines = medicines.filter(category=selected_category)
 
+    medicines = _annotate_medicine_status(medicines)
+
+    status = request.GET.get('status', '')
+    status_filters = {
+        'expired': Q(has_expired=True),
+        'near_expiry': Q(has_near_expiry=True),
+        'low_stock': Q(reorder_level__gt=0, total_remaining__gt=0, total_remaining__lte=F('reorder_level')),
+        'out_of_stock': Q(total_remaining=0),
+        'good': Q(has_expired=False, has_near_expiry=False, total_remaining__gt=0)
+                & ~Q(reorder_level__gt=0, total_remaining__lte=F('reorder_level')),
+    }
+    if status in status_filters:
+        medicines = medicines.filter(status_filters[status])
+    else:
+        status = ''
+
+    today = date.today()
+    pagination = paginate(request, medicines)
+    for medicine in pagination['page_obj']:
+        medicine.days_to_expiry = (
+            (medicine.next_expiry - today).days if medicine.next_expiry else None
+        )
+        if medicine.has_expired:
+            medicine.row_status = 'expired'
+        elif medicine.has_near_expiry:
+            medicine.row_status = 'near_expiry'
+        elif medicine.total_remaining == 0:
+            medicine.row_status = 'out_of_stock'
+        elif medicine.reorder_level and medicine.total_remaining <= medicine.reorder_level:
+            medicine.row_status = 'low_stock'
+        else:
+            medicine.row_status = 'good'
+
     return render(request, 'inventory/medicines.html', {
         'page_title': 'Medicines',
-        'medicines': medicines,
+        'medicines': pagination['page_obj'],
+        **pagination,
         'categories': Category.objects.all(),
         'search': search,
         'selected_category': selected_category,
+        'selected_status': status,
+        'near_expiry_days': NEAR_EXPIRY_DAYS,
         'can_manage': can_manage_inventory(request.user),
     })
+
+
+def _annotate_medicine_status(medicines, today=None):
+    """Add stock/expiry flags per medicine. Only batches that still have
+    units count: an emptied expired batch doesn't flag the medicine."""
+    today = today or date.today()
+    near_limit = today + timedelta(days=NEAR_EXPIRY_DAYS)
+    in_stock = Stock.objects.filter(medicine=OuterRef('pk'), remaining__gt=0)
+    return medicines.annotate(
+        total_remaining=Coalesce(
+            Subquery(
+                Stock.objects.filter(medicine=OuterRef('pk'))
+                .values('medicine').annotate(total=Sum('remaining')).values('total')[:1]
+            ),
+            Value(0),
+        ),
+        has_expired=Exists(in_stock.filter(expiry__lt=today)),
+        expired_batches=Coalesce(
+            Subquery(
+                in_stock.filter(expiry__lt=today)
+                .values('medicine').annotate(n=Count('pk')).values('n')[:1]
+            ),
+            Value(0),
+        ),
+        has_near_expiry=Exists(in_stock.filter(expiry__gte=today, expiry__lte=near_limit)),
+        next_expiry=Subquery(
+            in_stock.filter(expiry__gte=today).order_by('expiry').values('expiry')[:1]
+        ),
+    )
 
 
 @login_required
@@ -245,9 +312,11 @@ def categories(request):
             Q(name__icontains=search) | Q(description__icontains=search)
         )
 
+    pagination = paginate(request, categories)
     return render(request, 'inventory/categories.html', {
         'page_title': 'Categories',
-        'categories': categories,
+        'categories': pagination['page_obj'],
+        **pagination,
         'search': search,
         'can_manage': can_manage_inventory(request.user),
     })
@@ -350,9 +419,11 @@ def suppliers(request):
             | Q(address__icontains=search)
         )
 
+    pagination = paginate(request, suppliers)
     return render(request, 'inventory/suppliers.html', {
         'page_title': 'Suppliers',
-        'suppliers': suppliers,
+        'suppliers': pagination['page_obj'],
+        **pagination,
         'search': search,
         'can_manage': can_manage_inventory(request.user),
     })
@@ -475,9 +546,11 @@ def stocks(request):
 
     total_remaining = stocks.aggregate(total=Sum('remaining'))['total'] or 0
 
+    pagination = paginate(request, stocks)
     return render(request, 'inventory/stocks.html', {
         'page_title': 'Stocks',
-        'stocks': stocks,
+        'stocks': pagination['page_obj'],
+        **pagination,
         'categories': Category.objects.all(),
         'search': search,
         'selected_category': category_id,

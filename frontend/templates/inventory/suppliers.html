@@ -64,6 +64,7 @@
                 </tbody>
             </table>
         </div>
+        {% include "_pagination.html" with label="Supplier pages" %}
     {% else %}
         <p class="muted">{% if search %}No suppliers match your search.{% else %}No suppliers registered yet.{% endif %}</p>
     {% endif %}

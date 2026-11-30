@@ -64,19 +64,22 @@
                 </thead>
                 <tbody>
                     {% for stock in stocks %}
-                        <tr>
+                        <tr class="status-row status-{{ stock.row_status }}">
                             <td>{{ stock.medicine.brand_name }}</td>
                             <td>{{ stock.batch }}</td>
                             <td>{{ stock.expiry|date:"M d, Y" }}</td>
-                            <td>
+                            <td><div class="status-cell">
                                 {% if stock.expiry_status == 'expired' %}
-                                    <span class="badge badge-expired">Expired</span>
+                                    <span class="badge badge-expired">{% if stock.days_since_expiry == 1 %}Expired 1d ago{% else %}Expired {{ stock.days_since_expiry }}d ago{% endif %}</span>
                                 {% elif stock.expiry_status == 'near_expiry' %}
-                                    <span class="badge badge-near">Near Expiry</span>
+                                    <span class="badge badge-near">{% if stock.days_to_expiry == 0 %}Expires today{% else %}Expires in {{ stock.days_to_expiry }}d{% endif %}</span>
                                 {% else %}
                                     <span class="badge badge-good">Good</span>
                                 {% endif %}
-                            </td>
+                                {% if stock.remaining == 0 %}
+                                    <span class="badge badge-inactive">Empty</span>
+                                {% endif %}
+                            </div></td>
                             <td>{{ stock.remaining }}</td>
                             <td>{{ stock.cost|floatformat:2 }}</td>
                             {% if can_manage %}
@@ -90,6 +93,7 @@
                 </tbody>
             </table>
         </div>
+        {% include "_pagination.html" with label="Stock pages" %}
     {% else %}
         <p class="muted">No stock batches found.</p>
     {% endif %}

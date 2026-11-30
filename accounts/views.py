@@ -5,7 +5,7 @@ from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import Group
-from django.core.paginator import Paginator
+from pharmacy_inventory.pagination import paginate
 from django.db.models import Q
 from django.utils.dateparse import parse_date
 from django.shortcuts import get_object_or_404, redirect, render
@@ -27,10 +27,11 @@ ROLE_DEFINITIONS = [
     },
     {
         'name': 'Pharmacist',
-        'description': 'Manages day-to-day inventory records.',
+        'description': 'Read-only access to inventory records.',
         'capabilities': [
-            'View all pages',
-            'Add, edit, and delete medicines, categories, suppliers, and stock',
+            'View medicines, categories, suppliers, stock, and alerts',
+            'Use the point of sale',
+            'Cannot add, edit, or delete records',
         ],
     },
     {
@@ -96,8 +97,9 @@ def roles(request):
     if role_filter in MANAGED_GROUP_NAMES:
         users = users.filter(groups__name=role_filter)
 
+    pagination = paginate(request, users.prefetch_related('groups'))
     user_rows = []
-    for user in users.prefetch_related('groups'):
+    for user in pagination['page_obj']:
         role_name = _role_for_user(user)
         user_rows.append({
             'id': user.pk,
@@ -112,6 +114,7 @@ def roles(request):
         'page_title': 'Roles',
         'roles': roles,
         'users': user_rows,
+        **pagination,
         'role_choices': ROLE_CHOICES,
         'search': search,
         'selected_role': role_filter,
@@ -219,7 +222,6 @@ def audit_logs(request):
         return redirect('dashboard')
 
     logs = AuditLog.objects.select_related('user')
-
     search = request.GET.get('search', '').strip()
     if search:
         logs = logs.filter(Q(user__username__icontains=search) | Q(description__icontains=search))
@@ -243,16 +245,12 @@ def audit_logs(request):
     if date_to:
         logs = logs.filter(timestamp__date__lte=date_to)
 
-    page_obj = Paginator(logs, AUDIT_LOGS_PER_PAGE).get_page(request.GET.get('page'))
-    query = request.GET.copy()
-    query.pop('page', None)
+    pagination = paginate(request, logs, AUDIT_LOGS_PER_PAGE)
 
     return render(request, 'accounts/audit-logs.html', {
         'page_title': 'Audit Logs',
-        'logs': page_obj,
-        'page_obj': page_obj,
-        'page_range': page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1),
-        'filter_query': query.urlencode(),
+        'logs': pagination['page_obj'],
+        **pagination,
         'search': search,
         'selected_action': action,
         'selected_user': user_id,

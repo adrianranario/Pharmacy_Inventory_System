@@ -8,7 +8,7 @@
     <div class="page-header">
         <div>
             <h2>Medicines</h2>
-            <p class="muted">Registered medicines.</p>
+            <p class="muted">Registered medicines. Status reflects batches that still have stock.</p>
         </div>
         {% if can_manage %}
             <a class="button" href="{% if selected_category %}{% url 'medicine-add' %}?category={{ selected_category.pk }}{% else %}{% url 'medicine-add' %}{% endif %}">Add Medicine</a>
@@ -29,6 +29,17 @@
                 {% endfor %}
             </select>
         </div>
+        <div class="filter-field">
+            <label for="status-filter">Status</label>
+            <select id="status-filter" name="status">
+                <option value="">All statuses</option>
+                <option value="expired"{% if selected_status == 'expired' %} selected{% endif %}>Expired</option>
+                <option value="near_expiry"{% if selected_status == 'near_expiry' %} selected{% endif %}>Expiring soon ({{ near_expiry_days }} days)</option>
+                <option value="low_stock"{% if selected_status == 'low_stock' %} selected{% endif %}>Low stock</option>
+                <option value="out_of_stock"{% if selected_status == 'out_of_stock' %} selected{% endif %}>Out of stock</option>
+                <option value="good"{% if selected_status == 'good' %} selected{% endif %}>Good</option>
+            </select>
+        </div>
         <div class="filter-actions">
             <button type="submit">Search</button>
             <a class="button button-secondary" href="{% url 'medicines' %}">Clear</a>
@@ -40,6 +51,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
+                        <th>Status</th>
                         <th>Brand Name</th>
                         <th>Generic Name</th>
                         <th>Category</th>
@@ -55,7 +67,21 @@
                 </thead>
                 <tbody>
                     {% for medicine in medicines %}
-                        <tr>
+                        <tr class="status-row status-{{ medicine.row_status }}">
+                            <td><div class="status-cell">
+                                {% if medicine.has_expired %}
+                                    <span class="badge badge-expired" title="{{ medicine.expired_batches }} batch{{ medicine.expired_batches|pluralize:"es" }} past expiry still in stock">Expired{% if medicine.expired_batches > 1 %} ({{ medicine.expired_batches }}){% endif %}</span>
+                                {% elif medicine.has_near_expiry %}
+                                    <span class="badge badge-near" title="Next batch expires {{ medicine.next_expiry|date:'M d, Y' }}">{% if medicine.days_to_expiry == 0 %}Expires today{% else %}Expires in {{ medicine.days_to_expiry }}d{% endif %}</span>
+                                {% elif medicine.total_remaining %}
+                                    <span class="badge badge-good"{% if medicine.next_expiry %} title="Next batch expires {{ medicine.next_expiry|date:'M d, Y' }}"{% endif %}>Good</span>
+                                {% endif %}
+                                {% if medicine.total_remaining == 0 %}
+                                    <span class="badge badge-inactive">Out of stock</span>
+                                {% elif medicine.reorder_level and medicine.total_remaining <= medicine.reorder_level %}
+                                    <span class="badge badge-low" title="{{ medicine.total_remaining }} left, reorder at {{ medicine.reorder_level }}">Low stock</span>
+                                {% endif %}
+                            </div></td>
                             <td>{{ medicine.brand_name }}</td>
                             <td>{{ medicine.generic_name }}</td>
                             <td>{{ medicine.category.name|default:"—" }}</td>
@@ -77,8 +103,9 @@
                 </tbody>
             </table>
         </div>
+        {% include "_pagination.html" with label="Medicine pages" %}
     {% else %}
-        <p class="muted">{% if search or selected_category %}No medicines match your search.{% else %}No medicines registered yet.{% endif %}</p>
+        <p class="muted">{% if search or selected_category or selected_status %}No medicines match your search.{% else %}No medicines registered yet.{% endif %}</p>
     {% endif %}
 </div>
 {% endblock %}

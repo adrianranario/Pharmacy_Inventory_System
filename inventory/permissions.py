@@ -1,8 +1,10 @@
-MANAGER_GROUPS = ('Administrator', 'Pharmacist')
+# Only these roles may add, edit or delete inventory records. Pharmacists and
+# cashiers are read-only: they can view everything and use the point of sale.
+MANAGER_GROUPS = ('Administrator',)
 
 
 def can_manage_inventory(user):
-    """Allow only administrators and pharmacists to manage inventory records."""
+    """Allow only superusers and administrators to change inventory records."""
     if not user.is_authenticated:
         return False
     if user.is_superuser:
