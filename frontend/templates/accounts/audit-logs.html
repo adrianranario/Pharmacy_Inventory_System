@@ -12,6 +12,43 @@
         </div>
     </div>
 
+    <form class="stock-filters" method="get">
+        <div class="filter-field filter-search">
+            <label for="audit-search">Search</label>
+            <input type="text" id="audit-search" name="search" value="{{ search }}" placeholder="User or description" maxlength="100">
+        </div>
+        <div class="filter-field">
+            <label for="audit-action">Action</label>
+            <select id="audit-action" name="action">
+                <option value="">All actions</option>
+                {% for value, label in action_choices %}
+                    <option value="{{ value }}"{% if selected_action == value %} selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="audit-user">User</label>
+            <select id="audit-user" name="user">
+                <option value="">All users</option>
+                {% for u in log_users %}
+                    <option value="{{ u.pk }}"{% if selected_user == u.pk|stringformat:"s" %} selected{% endif %}>{{ u.username }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="audit-from">From</label>
+            <input type="date" id="audit-from" name="date_from" value="{{ date_from }}">
+        </div>
+        <div class="filter-field">
+            <label for="audit-to">To</label>
+            <input type="date" id="audit-to" name="date_to" value="{{ date_to }}">
+        </div>
+        <div class="filter-actions">
+            <button type="submit">Search</button>
+            <a class="button button-secondary" href="{% url 'audit-logs' %}">Clear</a>
+        </div>
+    </form>
+
     {% if logs %}
         <div class="table-wrapper">
             <table class="data-table">
@@ -49,8 +86,39 @@
                 </tbody>
             </table>
         </div>
+
+        {% if page_obj.has_other_pages %}
+            <nav class="pagination" aria-label="Audit log pages">
+                <span class="muted">Showing {{ page_obj.start_index }}–{{ page_obj.end_index }} of {{ page_obj.paginator.count }}</span>
+                <div class="pagination-links">
+                    {% if page_obj.has_previous %}
+                        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.previous_page_number }}" class="page-link">&lsaquo; Prev</a>
+                    {% else %}
+                        <span class="page-link disabled">&lsaquo; Prev</span>
+                    {% endif %}
+                    {% for num in page_range %}
+                        {% if num == page_obj.paginator.ELLIPSIS %}
+                            <span class="page-ellipsis">&hellip;</span>
+                        {% elif num == page_obj.number %}
+                            <span class="page-link active" aria-current="page">{{ num }}</span>
+                        {% else %}
+                            <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ num }}" class="page-link">{{ num }}</a>
+                        {% endif %}
+                    {% endfor %}
+                    {% if page_obj.has_next %}
+                        <a href="?{% if filter_query %}{{ filter_query }}&amp;{% endif %}page={{ page_obj.next_page_number }}" class="page-link">Next &rsaquo;</a>
+                    {% else %}
+                        <span class="page-link disabled">Next &rsaquo;</span>
+                    {% endif %}
+                </div>
+            </nav>
+        {% endif %}
     {% else %}
-        <p class="muted">No activity recorded yet.</p>
+        {% if search or selected_action or selected_user or date_from or date_to %}
+            <p class="muted">No audit logs match your filters.</p>
+        {% else %}
+            <p class="muted">No activity recorded yet.</p>
+        {% endif %}
     {% endif %}
 </div>
 {% endblock %}

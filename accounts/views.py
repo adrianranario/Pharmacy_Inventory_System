@@ -5,7 +5,9 @@ from django.contrib.auth import get_user_model, update_session_auth_hash
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import PasswordChangeForm
 from django.contrib.auth.models import Group
+from django.core.paginator import Paginator
 from django.db.models import Q
+from django.utils.dateparse import parse_date
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ROLE_CHOICES, ROLE_LABELS, UserCreateForm, UserEditForm
@@ -200,6 +202,16 @@ def user_edit(request, pk):
     })
 
 
+AUDIT_LOGS_PER_PAGE = 10
+
+
+def _safe_date(value):
+    try:
+        return parse_date(value or '')
+    except ValueError:  # well-formed but impossible, e.g. 2025-02-30
+        return None
+
+
 @login_required
 def audit_logs(request):
     if not can_administrate(request.user):
@@ -207,9 +219,47 @@ def audit_logs(request):
         return redirect('dashboard')
 
     logs = AuditLog.objects.select_related('user')
+
+    search = request.GET.get('search', '').strip()
+    if search:
+        logs = logs.filter(Q(user__username__icontains=search) | Q(description__icontains=search))
+
+    action = request.GET.get('action', '')
+    if action in dict(AuditLog.ACTION_CHOICES):
+        logs = logs.filter(action=action)
+    else:
+        action = ''
+
+    user_id = request.GET.get('user', '')
+    if user_id.isdigit():
+        logs = logs.filter(user_id=int(user_id))
+    else:
+        user_id = ''
+
+    date_from = _safe_date(request.GET.get('date_from', ''))
+    date_to = _safe_date(request.GET.get('date_to', ''))
+    if date_from:
+        logs = logs.filter(timestamp__date__gte=date_from)
+    if date_to:
+        logs = logs.filter(timestamp__date__lte=date_to)
+
+    page_obj = Paginator(logs, AUDIT_LOGS_PER_PAGE).get_page(request.GET.get('page'))
+    query = request.GET.copy()
+    query.pop('page', None)
+
     return render(request, 'accounts/audit-logs.html', {
         'page_title': 'Audit Logs',
-        'logs': logs,
+        'logs': page_obj,
+        'page_obj': page_obj,
+        'page_range': page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1),
+        'filter_query': query.urlencode(),
+        'search': search,
+        'selected_action': action,
+        'selected_user': user_id,
+        'date_from': date_from.isoformat() if date_from else '',
+        'date_to': date_to.isoformat() if date_to else '',
+        'action_choices': AuditLog.ACTION_CHOICES,
+        'log_users': get_user_model().objects.filter(audit_logs__isnull=False).distinct().order_by('username'),
     })
 
 
